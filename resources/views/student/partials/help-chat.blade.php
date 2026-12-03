@@ -1,4 +1,7 @@
 {{-- Floating help chatbot. Include once per student page, just before </body>. --}}
+@php
+$helpStudentId = auth('student')->id();
+@endphp
 <style>
     #ecoHelp {
         position: fixed;
@@ -250,7 +253,15 @@
         const send = document.getElementById('ecoHelpSend');
         const url = @json(route('student.help-chat'));
         const csrf = @json(csrf_token());
-        const KEY = 'ecoHelpHistory';
+        const KEY = 'ecoHelpHistory:' + @json($helpStudentId);
+        const LOGOUT_URL = @json(route('logout-user'));
+
+        // Remove the old shared key from the earlier version, and any other student's saved chat
+        try {
+            Object.keys(sessionStorage).forEach(k => {
+                if (k.startsWith('ecoHelpHistory') && k !== KEY) sessionStorage.removeItem(k);
+            });
+        } catch (e) {}
         const suggestions = ['How do I start a quest?', 'How do I earn XP?', 'Explain my recommended topics', 'Give me a study tip'];
         let history = [];
 
@@ -380,6 +391,14 @@
             if (!m || send.disabled) return;
             input.value = '';
             ask(m);
+        });
+
+        document.addEventListener('submit', e => {
+            if (e.target.action === LOGOUT_URL) {
+                try {
+                    sessionStorage.removeItem(KEY);
+                } catch (err) {}
+            }
         });
 
         if (history.length) {

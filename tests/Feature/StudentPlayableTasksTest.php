@@ -411,7 +411,7 @@ class StudentPlayableTasksTest extends TestCase
         $this->actingAs($student, 'student')
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('class="theme-creative"', false)
+            ->assertSee('class="theme-creative ', false)
             ->assertSee('The Art Studio')
             ->assertSee($this->artTask()['title'])
             ->assertSee($this->musicTask()['title'])
@@ -447,18 +447,18 @@ class StudentPlayableTasksTest extends TestCase
         $this->actingAs($musicStudent, 'student')
             ->get(route('student.dashboard', ['focus' => 'Music']))
             ->assertOk()
-            ->assertSee('<body class="theme-music">', false);
+            ->assertSee('<body class="theme-music ', false);
 
         $this->actingAs($chessStudent, 'student')
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('<body class="theme-chess">', false)
-            ->assertDontSee('<body class="theme-music">', false);
+            ->assertSee('<body class="theme-chess ', false)
+            ->assertDontSee('<body class="theme-music ', false);
 
         $this->actingAs($musicStudent, 'student')
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('<body class="theme-music">', false);
+            ->assertSee('<body class="theme-music ', false);
     }
 
     public function test_dashboard_uses_ai_generated_art_and_music_icons_for_matching_themes(): void
@@ -479,14 +479,20 @@ class StudentPlayableTasksTest extends TestCase
             $aiProfile = $preference->ai_profile;
             $aiProfile['visual_theme'] = $theme;
             $aiProfile['theme_icon'] = $icon;
+            $aiProfile['primary_color'] = '#123456';
+            $aiProfile['secondary_color'] = '#234567';
+            $aiProfile['accent_color'] = '#345678';
             $preference->update(['ai_profile' => $aiProfile]);
 
             $this->actingAs($student, 'student')
                 ->get(route('student.dashboard'))
                 ->assertOk()
-                ->assertSee('class="theme-'.$theme.'"', false)
+                ->assertSee('class="theme-'.$theme.' ', false)
                 ->assertSee($theme === 'creative' ? 'The Art Studio' : 'The Music Room')
                 ->assertSee($theme === 'creative' ? 'Your creative corner' : 'Find your rhythm')
+                ->assertSee('--primary: #123456;', false)
+                ->assertSee('--secondary: #234567;', false)
+                ->assertSee('--accent: #345678;', false)
                 ->assertSee($icon);
         }
     }
@@ -524,6 +530,102 @@ class StudentPlayableTasksTest extends TestCase
                 'For art, drawing, painting, or design interests, choose exactly one art-related emoji'
             )
         );
+    }
+
+    public function test_every_registration_interest_has_distinct_relatable_theme_and_gemini_fallback(): void
+    {
+        Http::fake([
+            '*' => Http::response([], 503),
+        ]);
+
+        $expectedThemes = [
+            'Math' => ['key' => 'mathematics', 'title' => 'The Theorem Studio', 'path' => "Euler's Ascent", 'rank' => 'Equation Solver'],
+            'Science' => ['key' => 'science', 'title' => 'The Discovery Lab', 'path' => 'Discovery Path', 'rank' => 'Lab Researcher'],
+            'Coding' => ['key' => 'coding', 'title' => 'The Code Forge', 'path' => 'Developer Path', 'rank' => 'Code Architect'],
+            'Chess' => ['key' => 'chess', 'title' => 'The Grandmaster Arena', 'path' => 'Grandmaster Path', 'rank' => 'Knight Tactician'],
+            'Sports' => ['key' => 'sports', 'title' => 'The Champion Arena', 'path' => 'Championship Path', 'rank' => 'All-Star Challenger'],
+            'Art' => ['key' => 'creative', 'title' => 'The Art Studio', 'path' => 'The Art Studio', 'rank' => 'Color Creator'],
+            'Music' => ['key' => 'music', 'title' => 'The Music Room', 'path' => 'The Music Room', 'rank' => 'Rhythm Maker'],
+            'Reading' => ['key' => 'reading', 'title' => 'The Story Library', 'path' => 'Literary Odyssey', 'rank' => 'Story Seeker'],
+            'Puzzles' => ['key' => 'puzzles', 'title' => 'The Logic Labyrinth', 'path' => 'Enigma Path', 'rank' => 'Pattern Solver'],
+            'Technology' => ['key' => 'technology', 'title' => 'The Cyber Frontier', 'path' => 'Cyber Frontier Path', 'rank' => 'Systems Pioneer'],
+            'GK' => ['key' => 'general_knowledge', 'title' => 'The World Atlas', 'path' => 'Odyssey Path', 'rank' => 'World Scholar'],
+            'Environment' => ['key' => 'environment', 'title' => 'The Green Earth Lab', 'path' => 'Guardian Path', 'rank' => 'Earth Guardian'],
+        ];
+
+        $gemini = app(GeminiService::class);
+
+        foreach ($expectedThemes as $interest => $expected) {
+            $profile = $gemini->generateProfile([$interest], 'Master this subject', 'beginner');
+            $this->assertSame($expected['key'], $profile['visual_theme'], "Fallback profile theme mismatch for {$interest}");
+            $this->assertSame($expected['title'], $profile['dashboard_title']);
+            $this->assertSame($expected['rank'], $profile['rank_title']);
+
+            $student = $this->studentWithInterests([$interest]);
+            $student->preferences->update(['ai_profile' => $profile]);
+
+            $response = $this->actingAs($student, 'student')
+                ->get(route('student.dashboard'))
+                ->assertOk()
+                ->assertSee('class="theme-'.$expected['key'].' ', false)
+                ->assertSee($expected['title'])
+                ->assertSee($expected['path'])
+                ->assertSee($expected['rank']);
+
+            $fontUrl = config("learning_themes.{$expected['key']}.font_url");
+            if ($fontUrl) {
+                $response->assertSee($fontUrl, false);
+            }
+        }
+    }
+
+    public function test_gemini_profile_normalizes_unreadable_colors_for_light_themes(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'visual_theme' => 'science',
+                                'theme_icon' => '✦',
+                                'primary_color' => '#FFFFFF',
+                                'secondary_color' => '#F8FAFC',
+                                'accent_color' => '#0284C7',
+                                'dashboard_title' => 'Quantum Bio Lab',
+                                'rank_title' => 'Lab Explorer',
+                            ], JSON_THROW_ON_ERROR),
+                        ]],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $profile = app(GeminiService::class)->generateProfile(['Science'], 'Explore biology', 'beginner');
+
+        $this->assertSame('science', $profile['visual_theme']);
+        $this->assertSame('🔬', $profile['theme_icon']);
+        $this->assertSame(config('learning_themes.science.primary'), $profile['primary_color']);
+        $this->assertSame(config('learning_themes.science.secondary'), $profile['secondary_color']);
+        $this->assertSame('#0284C7', $profile['accent_color']);
+        $this->assertSame('Quantum Bio Lab', $profile['dashboard_title']);
+    }
+
+    public function test_switching_dashboard_focus_updates_rank_and_theme_from_chess(): void
+    {
+        Http::fake([
+            '*' => Http::response([], 503),
+        ]);
+
+        $student = $this->studentWithInterests(['Chess', 'Puzzles']);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.dashboard', ['focus' => 'Puzzles']))
+            ->assertOk()
+            ->assertSee('<body class="theme-puzzles ', false)
+            ->assertSee('The Logic Labyrinth')
+            ->assertSee('Pattern Solver')
+            ->assertDontSee('Knight Tactician');
     }
 
     public function test_dashboard_replaces_repeated_ai_quests_with_fresh_interest_matched_challenges(): void

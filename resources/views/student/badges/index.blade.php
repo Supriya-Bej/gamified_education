@@ -12,7 +12,7 @@
     .badges-page {
         padding: 28px 30px 60px;
         min-height: 100vh;
-        background: var(--page-bg);
+        background: transparent;
     }
 
     /* ── Hero ─────────────────────────────────────────────── */
@@ -57,7 +57,7 @@
         padding: 8px 16px;
         border-radius: 50px;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
-        color: #000;
+        color: var(--on-gradient);
         font-size: 0.82rem;
         font-weight: 700;
         margin-top: 18px;
@@ -106,12 +106,10 @@
     .badge-icon-wrap {
         width: 90px; height: 90px;
         margin: 0 auto 18px;
-        border-radius: 50%;
+        border-radius: var(--badge-radius, 50%);
         display: flex; align-items: center; justify-content: center;
         font-size: 44px;
-        background: linear-gradient(135deg,
-            rgba(var(--primary), 0.12),
-            rgba(var(--secondary), 0.05));
+        background: var(--surface-alt);
         border: 2px solid var(--border);
         box-shadow: 0 0 28px var(--glow);
         transition: box-shadow 0.3s ease;
@@ -145,7 +143,7 @@
         border-radius: 50px;
         background: rgba(34,197,94,0.10);
         border: 1px solid rgba(34,197,94,0.20);
-        color: #4ade80;
+        color: #16a34a;
         font-size: 0.72rem;
         font-weight: 700;
     }

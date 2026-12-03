@@ -1,3 +1,18 @@
+@php
+    $student = auth('student')->user();
+    $themeService = app(\App\Services\StudentThemeService::class);
+    $themeData = $student ? $themeService->getTheme($student) : ['themeConfig' => config('learning_themes.general', [])];
+    $themeConfig = $themeData['themeConfig'] ?? [];
+    $bg = $themeConfig['background'] ?? '#07111f';
+    $surface = $themeConfig['surface'] ?? 'rgba(255, 255, 255, 0.08)';
+    $border = $themeConfig['border'] ?? 'rgba(255, 255, 255, 0.15)';
+    $textMain = $themeConfig['text'] ?? '#ffffff';
+    $textMuted = $themeConfig['muted'] ?? 'rgba(255, 255, 255, 0.75)';
+    $secondary = $themeConfig['secondary'] ?? '#38bdf8';
+    $glow = $themeConfig['glow'] ?? 'rgba(56, 189, 248, 0.25)';
+    $onSecondary = \App\Services\StudentThemeService::contrastTextColor($secondary, '#07111f');
+    $icon = $themeData['themeIcon'] ?? ($themeConfig['icon'] ?? '🎮');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 
@@ -16,10 +31,9 @@
         body {
             min-height: 100vh;
             background:
-                radial-gradient(circle at top left, #203a43, transparent 40%),
-                radial-gradient(circle at bottom right, #2c5364, transparent 40%),
-                #07111f;
-            color: white;
+                radial-gradient(circle at top left, {{ $glow }}, transparent 40%),
+                {{ $bg }};
+            color: {{ $textMain }};
         }
 
         .game-wrapper {
@@ -35,10 +49,10 @@
             max-width: 850px;
             padding: 45px;
             border-radius: 30px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: {{ $surface }};
+            border: 1px solid {{ $border }};
             backdrop-filter: blur(15px);
-            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 25px 70px rgba(0, 0, 0, 0.22);
         }
 
         .game-icon {
@@ -50,16 +64,18 @@
             justify-content: center;
             margin-bottom: 25px;
             font-size: 42px;
-            background: rgba(255, 255, 255, 0.12);
+            background: {{ $themeConfig['surface_alt'] ?? 'rgba(255, 255, 255, 0.12)' }};
+            border: 1px solid {{ $border }};
         }
 
         .game-title {
             font-size: clamp(2rem, 5vw, 4rem);
             font-weight: 800;
+            color: {{ $secondary }};
         }
 
         .game-description {
-            color: rgba(255, 255, 255, 0.75);
+            color: {{ $textMuted }};
             font-size: 1.1rem;
             line-height: 1.8;
         }
@@ -68,7 +84,8 @@
             display: inline-block;
             padding: 8px 18px;
             border-radius: 50px;
-            background: rgba(255, 255, 255, 0.12);
+            background: {{ $themeConfig['surface_alt'] ?? 'rgba(255, 255, 255, 0.12)' }};
+            border: 1px solid {{ $border }};
             margin-bottom: 25px;
         }
 
@@ -77,8 +94,8 @@
             padding: 14px 30px;
             border-radius: 14px;
             font-weight: 700;
-            background: white;
-            color: #07111f;
+            background: {{ $secondary }};
+            color: {{ $onSecondary }};
         }
     </style>
 </head>
@@ -90,7 +107,7 @@
         <div class="game-card">
 
             <div class="game-icon">
-                🎮
+                {{ $icon }}
             </div>
 
             <div class="difficulty">

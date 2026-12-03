@@ -4,9 +4,9 @@
 
 @section('head')
 <style>
-    .feedback-page { padding: 28px 30px 60px; min-height: 100vh; background: var(--page-bg); color: var(--text-main); }
-    .fb-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; margin-bottom: 24px; }
-    .fb-card .form-control, .fb-card .form-select { background: rgba(0,0,0,.2); color: var(--text-main); border-color: var(--border); }
+    .feedback-page { padding: 28px 30px 60px; min-height: 100vh; background: transparent; color: var(--text-main); }
+    .fb-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; margin-bottom: 24px; box-shadow: var(--card-shadow); }
+    .fb-card .form-control, .fb-card .form-select { background: var(--surface-alt); color: var(--text-main); border-color: var(--border); }
     .star-rating { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
     .star-rating input { position: absolute; opacity: 0; }
     .star-rating label { font-size: 30px; color: #64748b; cursor: pointer; line-height: 1; }
@@ -62,7 +62,7 @@
                 @error('message') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
             </div>
 
-            <button type="submit" class="btn btn-primary px-4">
+            <button type="submit" class="btn-theme px-4">
                 <i class="bi bi-send me-1"></i> Submit Feedback
             </button>
         </form>

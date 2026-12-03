@@ -12,7 +12,7 @@
     .profile-page {
         padding: 28px 30px 60px;
         min-height: 100vh;
-        background: var(--page-bg);
+        background: transparent;
     }
 
     /* ── Profile card ─────────────────────────────────────── */
@@ -122,7 +122,7 @@
     .profile-letter {
         display: flex; align-items: center; justify-content: center;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
-        color: #000;
+        color: var(--on-gradient);
         font-size: 52px; font-weight: 800;
         font-family: var(--font-display);
     }
@@ -135,7 +135,7 @@
         border: 3px solid var(--surface);
         display: flex; align-items: center; justify-content: center;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
-        color: #000;
+        color: var(--on-gradient);
         font-size: 1rem;
         cursor: pointer;
         box-shadow: 0 4px 12px var(--glow);
@@ -165,7 +165,7 @@
         padding: 5px 13px;
         border-radius: 50px;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
-        color: #000;
+        color: var(--on-gradient);
         font-size: 0.7rem;
         font-weight: 800;
         text-transform: uppercase;
@@ -387,7 +387,7 @@
         background: rgba(34,197,94,0.10);
         border: 1px solid rgba(34,197,94,0.22);
         border-radius: 12px;
-        color: #4ade80;
+        color: #16a34a;
         padding: 12px 16px;
         font-size: 0.88rem;
         margin-bottom: 20px;
@@ -397,7 +397,7 @@
         background: rgba(239,68,68,0.10);
         border: 1px solid rgba(239,68,68,0.22);
         border-radius: 12px;
-        color: #fca5a5;
+        color: #ef4444;
         padding: 12px 16px;
         font-size: 0.88rem;
         margin-bottom: 20px;
@@ -696,7 +696,7 @@
                 <div>
                     <div class="info-label">Active Theme</div>
                     <div class="info-value">
-                        {{ ucfirst($theme ?? 'General') }} — <span style="color:var(--secondary);">{{ $rankTitle ?? 'Explorer' }}</span>
+                        {{ $theme ?? 'General' }} — <span style="color:var(--secondary);">{{ $rankTitle ?? 'Explorer' }}</span>
                     </div>
                 </div>
             </div>
@@ -813,7 +813,7 @@
                 <div>
                     <div class="pcard-title">
                         My Achievements
-                        <span style="margin-left:8px;font-size:0.72rem;padding:3px 10px;border-radius:50px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#000;font-weight:800;">
+                        <span style="margin-left:8px;font-size:0.72rem;padding:3px 10px;border-radius:50px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:var(--on-gradient);font-weight:800;">
                             {{ $badges->count() }} {{ Str::plural('Badge', $badges->count()) }}
                         </span>
                     </div>

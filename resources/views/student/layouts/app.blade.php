@@ -6,18 +6,19 @@ $student = auth('student')->user();
 $studentThemeService = app(\App\Services\StudentThemeService::class);
 
 $themeData = $student
-? $studentThemeService->getTheme($student)
-: [
-'themeKey' => 'general',
-'themeConfig' => config('learning_themes.general'),
-'theme' => 'General',
-'themeIcon' => '✦',
-'rankTitle' => 'Explorer',
-'difficulty' => 'beginner',
-'labels' => [],
-'aiProfile' => [],
-'interests' => [],
-];
+    ? $studentThemeService->getTheme($student)
+    : [
+        'themeKey' => 'general',
+        'themeConfig' => config('learning_themes.general'),
+        'theme' => 'General',
+        'themeIcon' => '✦',
+        'rankTitle' => 'Explorer',
+        'difficulty' => 'beginner',
+        'labels' => [],
+        'aiProfile' => [],
+        'profileMatchesTheme' => false,
+        'interests' => [],
+    ];
 
 $themeKey = $themeData['themeKey'];
 $themeConfig = $themeData['themeConfig'];
@@ -30,20 +31,48 @@ $aiProfile = $themeData['aiProfile'] ?? [];
 $interests = $themeData['interests'] ?? [];
 
 $isChess = ($themeKey === 'chess');
+$profileMatchesTheme = (bool) ($themeData['profileMatchesTheme'] ?? false);
+$aiThemeColor = function (string $key) use ($profileMatchesTheme, $aiProfile): ?string {
+    $color = $profileMatchesTheme ? ($aiProfile[$key] ?? null) : null;
+
+    return is_string($color) && preg_match('/\A#[0-9a-fA-F]{6}\z/', $color) === 1
+        ? $color
+        : null;
+};
+
+$generatedThemeIcon = is_string($aiProfile['theme_icon'] ?? null) ? trim($aiProfile['theme_icon']) : '';
+if ($profileMatchesTheme && $generatedThemeIcon !== '' && ! ($themeKey !== 'general' && in_array($generatedThemeIcon, ['✦', '★', '✨', '⭐'], true))) {
+    $themeIcon = $generatedThemeIcon;
+}
 
 // ── Color tokens ──────────────────────────────────────────────────────────
-$primary = $themeConfig['primary'] ?? ($isChess ? '#0A0A0C' : '#6C5CE7');
-$secondary = $themeConfig['secondary'] ?? ($isChess ? '#FFFFFF' : '#A29BFE');
-$accent = $themeConfig['accent'] ?? $secondary;
+$primary = $aiThemeColor('primary_color') ?? ($themeConfig['primary'] ?? ($isChess ? '#0A0A0C' : '#6C5CE7'));
+$secondary = $aiThemeColor('secondary_color') ?? ($themeConfig['secondary'] ?? ($isChess ? '#FFFFFF' : '#A29BFE'));
+$accent = $aiThemeColor('accent_color') ?? ($themeConfig['accent'] ?? $secondary);
 $pageBg = $themeConfig['background'] ?? ($isChess ? '#08080A' : '#0F172A');
 $surface = $themeConfig['surface'] ?? ($isChess ? '#121216' : '#1E293B');
 $surfaceAlt = $themeConfig['surface_alt'] ?? ($isChess ? '#1C1C24' : '#27354D');
-$border = $themeConfig['border'] ?? ($isChess ? '#2E2E3E' : 'rgba(255,255,255,0.08)');
+$border = $themeConfig['border'] ?? ($isChess ? '#2E2E3E' : 'rgba(255,255,255,0.10)');
 $textMain = $themeConfig['text'] ?? '#F8FAFC';
 $textMuted = $themeConfig['muted'] ?? '#94A3B8';
-$glow = $themeConfig['glow'] ?? 'rgba(108,92,231,0.4)';
+$glow = $themeConfig['glow'] ?? 'rgba(108,92,231,0.35)';
 $fontDisplay = $themeConfig['font_display'] ?? 'Plus Jakarta Sans';
-$decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
+$decorations = $themeConfig['decorations'] ?? ['✦', '★', '◆'];
+$badgeShape = $themeConfig['badge_shape'] ?? 'circle';
+$motionStyle = $themeConfig['motion'] ?? 'float';
+$isDarkMode = ($themeConfig['color_mode'] ?? 'dark') === 'dark';
+
+$onPrimary = \App\Services\StudentThemeService::contrastTextColor($primary, '#FFFFFF');
+$onSecondary = \App\Services\StudentThemeService::contrastTextColor($secondary, $isChess ? '#0A0A0C' : '#FFFFFF');
+$onGradient = $isChess ? '#0A0A0C' : \App\Services\StudentThemeService::contrastTextColor($secondary, $onPrimary);
+$cardShadow = $isDarkMode ? '0 14px 34px rgba(0, 0, 0, 0.34)' : '0 10px 28px rgba(15, 23, 42, 0.08)';
+$badgeRadius = match ($badgeShape) {
+    'shield' => '22% 22% 48% 48%',
+    'diamond' => '18px',
+    'hex' => '28%',
+    'ribbon' => '14px',
+    default => '50%',
+};
 @endphp
 
 <head>
@@ -70,164 +99,34 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
            CSS CUSTOM PROPERTIES — driven entirely by the active AI theme
         ────────────────────────────────────────────────────────────────── */
         :root {
-            --primary: {
-                    {
-                    $primary
-                }
-            }
-
-            ;
-
-            --secondary: {
-                    {
-                    $secondary
-                }
-            }
-
-            ;
-
-            --accent: {
-                    {
-                    $accent
-                }
-            }
-
-            ;
-
-            --page-bg: {
-                    {
-                    $pageBg
-                }
-            }
-
-            ;
-
-            --surface: {
-                    {
-                    $surface
-                }
-            }
-
-            ;
-
-            --surface-alt: {
-                    {
-                    $surfaceAlt
-                }
-            }
-
-            ;
-
-            --border: {
-                    {
-                    $border
-                }
-            }
-
-            ;
-
-            --text-main: {
-                    {
-                    $textMain
-                }
-            }
-
-            ;
-
-            --text-muted: {
-                    {
-                    $textMuted
-                }
-            }
-
-            ;
-
-            --glow: {
-                    {
-                    $glow
-                }
-            }
-
-            ;
-            --font-display: '{{ $fontDisplay }}',
-            serif,
-            sans-serif;
-            --font-body: 'Plus Jakarta Sans',
-            system-ui,
-            sans-serif;
+            --primary: {{ $primary }};
+            --secondary: {{ $secondary }};
+            --accent: {{ $accent }};
+            --page-bg: {{ $pageBg }};
+            --surface: {{ $surface }};
+            --surface-alt: {{ $surfaceAlt }};
+            --border: {{ $border }};
+            --text-main: {{ $textMain }};
+            --text-muted: {{ $textMuted }};
+            --glow: {{ $glow }};
+            --on-primary: {{ $onPrimary }};
+            --on-secondary: {{ $onSecondary }};
+            --on-gradient: {{ $onGradient }};
+            --card-shadow: {{ $cardShadow }};
+            --badge-radius: {{ $badgeRadius }};
+            --font-display: '{{ $fontDisplay }}', 'Plus Jakarta Sans', system-ui, sans-serif;
+            --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
 
             /* semantic shortcuts */
-            --theme-primary: {
-                    {
-                    $primary
-                }
-            }
-
-            ;
-
-            --theme-secondary: {
-                    {
-                    $secondary
-                }
-            }
-
-            ;
-
-            --theme-background: {
-                    {
-                    $pageBg
-                }
-            }
-
-            ;
-
-            --theme-surface: {
-                    {
-                    $surface
-                }
-            }
-
-            ;
-
-            --theme-surface-alt: {
-                    {
-                    $surfaceAlt
-                }
-            }
-
-            ;
-
-            --theme-text: {
-                    {
-                    $textMain
-                }
-            }
-
-            ;
-
-            --theme-muted: {
-                    {
-                    $textMuted
-                }
-            }
-
-            ;
-
-            --theme-border: {
-                    {
-                    $border
-                }
-            }
-
-            ;
-
-            --theme-glow: {
-                    {
-                    $glow
-                }
-            }
-
-            ;
+            --theme-primary: {{ $primary }};
+            --theme-secondary: {{ $secondary }};
+            --theme-background: {{ $pageBg }};
+            --theme-surface: {{ $surface }};
+            --theme-surface-alt: {{ $surfaceAlt }};
+            --theme-text: {{ $textMain }};
+            --theme-muted: {{ $textMuted }};
+            --theme-border: {{ $border }};
+            --theme-glow: {{ $glow }};
         }
 
         * {
@@ -242,7 +141,9 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
 
         body {
             min-height: 100vh;
-            background: var(--page-bg);
+            background:
+                radial-gradient(circle at top right, var(--glow), transparent 36%),
+                var(--page-bg);
             color: var(--text-main);
             font-family: var(--font-body);
             overflow-x: hidden;
@@ -262,12 +163,25 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
         /* ─── CHESS — classic 8×8 chessboard squares ─────────────────── */
         body.student-theme-chess::before {
             background-image:
-                linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-                linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%),
-                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%);
+                linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%);
             background-size: 56px 56px;
             background-position: 0 0, 0 28px, 28px -28px, -28px 0px;
+        }
+
+        /* ─── CODING — terminal scanlines & subtle code grid ─────────── */
+        body.student-theme-coding::before {
+            background-image:
+                repeating-linear-gradient(to bottom,
+                    transparent 0,
+                    transparent 22px,
+                    rgba(52, 211, 153, 0.05) 23px,
+                    transparent 24px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                radial-gradient(circle, rgba(52, 211, 153, 0.14) 1px, transparent 1px);
+            background-size: 100% 100%, 44px 44px, 44px 44px;
         }
 
         /* ─── MUSIC — horizontal staff lines ─────────────────────────── */
@@ -297,10 +211,10 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
         /* ─── SCIENCE — atom-ring concentric dots ─────────────────────── */
         body.student-theme-science::before {
             background-image:
-                radial-gradient(circle at 50% 50%, rgba(52, 152, 219, 0.09) 0, transparent 60%),
-                radial-gradient(circle, rgba(22, 160, 133, 0.09) 1px, transparent 1px),
-                linear-gradient(rgba(52, 152, 219, 0.045) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(52, 152, 219, 0.045) 1px, transparent 1px);
+                radial-gradient(circle at 50% 50%, rgba(13, 148, 136, 0.08) 0, transparent 60%),
+                radial-gradient(circle, rgba(13, 148, 136, 0.11) 1px, transparent 1px),
+                linear-gradient(rgba(2, 132, 199, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(2, 132, 199, 0.045) 1px, transparent 1px);
             background-size: 100% 100%, 28px 28px, 28px 28px, 28px 28px;
         }
 
@@ -320,13 +234,13 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 repeating-linear-gradient(-55deg,
                     transparent,
                     transparent 28px,
-                    rgba(255, 87, 34, 0.07) 28px,
-                    rgba(255, 87, 34, 0.07) 29px),
+                    rgba(255, 109, 56, 0.07) 28px,
+                    rgba(255, 109, 56, 0.07) 29px),
                 repeating-linear-gradient(35deg,
                     transparent,
                     transparent 50px,
-                    rgba(30, 136, 229, 0.05) 50px,
-                    rgba(30, 136, 229, 0.05) 51px);
+                    rgba(56, 189, 248, 0.05) 50px,
+                    rgba(56, 189, 248, 0.05) 51px);
         }
 
         /* ─── CREATIVE / ART — paint-stroke diagonal stripes ─────────── */
@@ -336,11 +250,11 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 repeating-linear-gradient(-45deg,
                     transparent,
                     transparent 22px,
-                    rgba(232, 67, 147, 0.06) 22px,
-                    rgba(232, 67, 147, 0.06) 23px),
+                    rgba(216, 27, 96, 0.055) 22px,
+                    rgba(216, 27, 96, 0.055) 23px),
                 radial-gradient(circle at 20% 30%, rgba(255, 196, 74, 0.12), transparent 35%),
                 radial-gradient(circle at 80% 70%, rgba(108, 92, 231, 0.10), transparent 30%),
-                radial-gradient(circle at 60% 15%, rgba(232, 67, 147, 0.09), transparent 22%);
+                radial-gradient(circle at 60% 15%, rgba(216, 27, 96, 0.08), transparent 22%);
         }
 
         /* ─── READING — soft horizontal ruled-paper lines ─────────────── */
@@ -349,10 +263,29 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 repeating-linear-gradient(to bottom,
                     transparent 0,
                     transparent 27px,
-                    rgba(161, 136, 127, 0.13) 28px,
+                    rgba(109, 76, 65, 0.11) 28px,
                     transparent 29px),
-                linear-gradient(90deg, rgba(121, 85, 72, 0.07) 1px, transparent 1px);
-            background-size: 100% 100%, 60px 100%;
+                linear-gradient(90deg, rgba(109, 76, 65, 0.08) 1px, transparent 1px);
+            background-size: 100% 100%, 64px 100%;
+        }
+
+        /* ─── PUZZLES — interlocking geometric tessellation ──────────── */
+        body.student-theme-puzzles::before {
+            background-image:
+                linear-gradient(30deg, rgba(109, 40, 217, 0.055) 12%, transparent 12.5%, transparent 87%, rgba(109, 40, 217, 0.055) 87.5%),
+                linear-gradient(150deg, rgba(109, 40, 217, 0.055) 12%, transparent 12.5%, transparent 87%, rgba(109, 40, 217, 0.055) 87.5%),
+                linear-gradient(60deg, rgba(217, 119, 6, 0.05) 25%, transparent 25.5%, transparent 75%, rgba(217, 119, 6, 0.05) 75%);
+            background-size: 48px 84px;
+            background-position: 0 0, 0 0, 24px 42px;
+        }
+
+        /* ─── GENERAL KNOWLEDGE — world meridian & globe rings ───────── */
+        body.student-theme-general_knowledge::before {
+            background-image:
+                radial-gradient(circle at 82% 18%, rgba(2, 132, 199, 0.09) 0, transparent 42%),
+                linear-gradient(rgba(2, 132, 199, 0.065) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(13, 148, 136, 0.065) 1px, transparent 1px);
+            background-size: 100% 100%, 68px 68px, 68px 68px;
         }
 
         /* ─── BUSINESS — subtle diagonal stripe watermark ─────────────── */
@@ -363,8 +296,8 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                     transparent 36px,
                     rgba(21, 101, 192, 0.05) 36px,
                     rgba(21, 101, 192, 0.05) 37px),
-                linear-gradient(rgba(66, 165, 245, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(66, 165, 245, 0.03) 1px, transparent 1px);
+                linear-gradient(rgba(21, 101, 192, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(21, 101, 192, 0.035) 1px, transparent 1px);
             background-size: 100% 100%, 48px 48px, 48px 48px;
         }
 
@@ -383,10 +316,10 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
         /* ─── ENVIRONMENT — organic leaf-vein radial blobs ────────────── */
         body.student-theme-environment::before {
             background-image:
-                radial-gradient(ellipse at 15% 50%, rgba(76, 175, 80, 0.11) 0, transparent 45%),
-                radial-gradient(ellipse at 85% 20%, rgba(27, 94, 32, 0.09) 0, transparent 40%),
-                radial-gradient(ellipse at 55% 85%, rgba(139, 195, 74, 0.10) 0, transparent 38%),
-                radial-gradient(circle, rgba(76, 175, 80, 0.07) 1px, transparent 1px);
+                radial-gradient(ellipse at 15% 50%, rgba(46, 125, 50, 0.10) 0, transparent 45%),
+                radial-gradient(ellipse at 85% 20%, rgba(27, 94, 32, 0.08) 0, transparent 40%),
+                radial-gradient(ellipse at 55% 85%, rgba(85, 139, 47, 0.09) 0, transparent 38%),
+                radial-gradient(circle, rgba(46, 125, 50, 0.08) 1px, transparent 1px);
             background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px;
         }
 
@@ -406,7 +339,7 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 repeating-linear-gradient(-30deg,
                     transparent,
                     transparent 60px,
-                    rgba(161, 136, 127, 0.04) 61px,
+                    rgba(141, 110, 99, 0.04) 61px,
                     transparent 62px);
         }
 
@@ -415,17 +348,17 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             background-image:
                 linear-gradient(rgba(21, 101, 192, 0.09) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(21, 101, 192, 0.09) 1px, transparent 1px),
-                radial-gradient(circle at 50% 50%, rgba(41, 182, 246, 0.06) 0, transparent 70%);
+                radial-gradient(circle at 50% 50%, rgba(0, 131, 143, 0.06) 0, transparent 70%);
             background-size: 60px 60px, 60px 60px, 100% 100%;
         }
 
         /* ─── PSYCHOLOGY — concentric thought-wave rings ──────────────── */
         body.student-theme-psychology::before {
             background-image:
-                radial-gradient(ellipse at 30% 40%, rgba(106, 27, 154, 0.10) 0, transparent 55%),
-                radial-gradient(ellipse at 70% 65%, rgba(171, 71, 188, 0.09) 0, transparent 48%),
-                radial-gradient(circle, rgba(171, 71, 188, 0.07) 1px, transparent 1px),
-                radial-gradient(circle, rgba(206, 147, 216, 0.05) 1px, transparent 1px);
+                radial-gradient(ellipse at 30% 40%, rgba(106, 27, 154, 0.09) 0, transparent 55%),
+                radial-gradient(ellipse at 70% 65%, rgba(142, 36, 170, 0.08) 0, transparent 48%),
+                radial-gradient(circle, rgba(106, 27, 154, 0.08) 1px, transparent 1px),
+                radial-gradient(circle, rgba(142, 36, 170, 0.06) 1px, transparent 1px);
             background-size: 100% 100%, 100% 100%, 44px 44px, 22px 22px;
             background-position: 0 0, 0 0, 0 0, 11px 11px;
         }
@@ -436,22 +369,66 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 repeating-linear-gradient(60deg,
                     transparent,
                     transparent 24px,
-                    rgba(230, 81, 0, 0.07) 24px,
-                    rgba(230, 81, 0, 0.07) 25px),
+                    rgba(216, 67, 21, 0.07) 24px,
+                    rgba(216, 67, 21, 0.07) 25px),
                 repeating-linear-gradient(-30deg,
                     transparent,
                     transparent 48px,
-                    rgba(255, 138, 101, 0.05) 48px,
-                    rgba(255, 138, 101, 0.05) 49px);
+                    rgba(239, 108, 0, 0.05) 48px,
+                    rgba(239, 108, 0, 0.05) 49px);
         }
 
         /* ─── GENERAL — subtle floating dot field ─────────────────────── */
         body.student-theme-general::before {
             background-image:
-                radial-gradient(circle, rgba(108, 92, 231, 0.10) 1px, transparent 1px),
-                radial-gradient(circle at 30% 60%, rgba(0, 206, 201, 0.08) 0, transparent 50%),
-                radial-gradient(circle at 75% 25%, rgba(108, 92, 231, 0.07) 0, transparent 45%);
+                radial-gradient(circle, rgba(91, 71, 224, 0.10) 1px, transparent 1px),
+                radial-gradient(circle at 30% 60%, rgba(0, 139, 139, 0.07) 0, transparent 50%),
+                radial-gradient(circle at 75% 25%, rgba(91, 71, 224, 0.07) 0, transparent 45%);
             background-size: 36px 36px, 100% 100%, 100% 100%;
+        }
+
+        /* ── Ambient floating theme decorations ────────────────────────── */
+        .theme-ambient-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .theme-ambient-symbol {
+            position: absolute;
+            color: var(--secondary);
+            opacity: {{ $isDarkMode ? '0.07' : '0.09' }};
+            font-size: clamp(1.8rem, 3vw, 2.8rem);
+            user-select: none;
+            animation: themeMotion-{{ $motionStyle }} 9s ease-in-out infinite;
+        }
+
+        .theme-ambient-symbol:nth-child(1) { top: 10%; right: 6%; animation-delay: 0s; }
+        .theme-ambient-symbol:nth-child(2) { top: 38%; right: 3%; animation-delay: 2s; font-size: 2rem; }
+        .theme-ambient-symbol:nth-child(3) { bottom: 14%; right: 8%; animation-delay: 4s; }
+        .theme-ambient-symbol:nth-child(4) { bottom: 26%; left: 290px; animation-delay: 1.5s; font-size: 1.7rem; }
+
+        @keyframes themeMotion-float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(6deg); }
+        }
+        @keyframes themeMotion-pulse {
+            0%, 100% { transform: scale(1); opacity: {{ $isDarkMode ? '0.06' : '0.08' }}; }
+            50% { transform: scale(1.12); opacity: {{ $isDarkMode ? '0.11' : '0.13' }}; }
+        }
+        @keyframes themeMotion-drift {
+            0%, 100% { transform: translate(0px, 0px); }
+            50% { transform: translate(12px, -10px); }
+        }
+        @keyframes themeMotion-flicker {
+            0%, 100% { opacity: {{ $isDarkMode ? '0.06' : '0.08' }}; }
+            50% { opacity: {{ $isDarkMode ? '0.11' : '0.12' }}; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .theme-ambient-symbol { animation: none; }
         }
 
         /* ──────────────────────────────────────────────────────────────────
@@ -493,7 +470,7 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             border-radius: 13px;
             background: linear-gradient(135deg, var(--secondary), var(--accent));
             font-size: 1.4rem;
-            color: var(--page-bg);
+            color: var(--on-gradient);
             flex-shrink: 0;
             box-shadow: 0 8px 25px var(--glow);
         }
@@ -559,19 +536,19 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
 
         .sidebar .side-link.active,
         .sidebar .side-link.active:hover {
-            color: var(--page-bg);
+            color: var(--on-gradient);
             background: linear-gradient(135deg, var(--secondary), var(--accent));
             box-shadow: 0 8px 20px var(--glow);
             font-weight: 700;
         }
 
-        @if($isChess) .side-link.active,
-        .side-link.active:hover {
+        @if($isChess)
+        .sidebar .side-link.active,
+        .sidebar .side-link.active:hover {
             color: #0A0A0C !important;
             background: #FFFFFF !important;
             box-shadow: 0 4px 16px rgba(255, 255, 255, 0.25) !important;
         }
-
         @endif
 
         /* ── Identity box ─────────────────────────────────────────────── */
@@ -627,25 +604,61 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             z-index: 1;
         }
 
+        /* Adaptive Bootstrap surface/text helpers inside themed student pages */
+        .student-main .text-muted,
+        .student-main .text-secondary {
+            color: var(--text-muted) !important;
+        }
+
+        .student-main .card {
+            background: var(--surface);
+            color: var(--text-main);
+            border: 1px solid var(--border) !important;
+            box-shadow: var(--card-shadow) !important;
+        }
+
+        .student-main .card-footer {
+            background: transparent !important;
+            border-top: 1px solid var(--border) !important;
+        }
+
+        .student-main .form-control,
+        .student-main .form-select {
+            background: var(--surface-alt);
+            color: var(--text-main);
+            border-color: var(--border);
+        }
+
+        .student-main .form-control:focus,
+        .student-main .form-select:focus {
+            background: var(--surface);
+            color: var(--text-main);
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+
+        .student-main .form-control::placeholder {
+            color: var(--text-muted);
+        }
+
         /* ──────────────────────────────────────────────────────────────────
            SHARED THEME HELPER CLASSES
-           (available to all child pages via @section('head') or inline)
         ────────────────────────────────────────────────────────────────── */
 
-        /* Cards */
         .theme-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 20px;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
 
         .theme-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+            border-color: var(--secondary);
+            box-shadow: 0 12px 30px var(--glow);
         }
 
-        /* Hero / header banner */
         .theme-hero {
             background: linear-gradient(135deg, var(--surface), var(--surface-alt));
             border: 1px solid var(--border);
@@ -653,6 +666,7 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             padding: 32px 36px;
             position: relative;
             overflow: hidden;
+            box-shadow: var(--card-shadow);
         }
 
         .theme-hero::before {
@@ -661,23 +675,22 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             right: 32px;
             top: 8px;
             font-size: 110px;
-            opacity: 0.05;
+            opacity: 0.06;
             pointer-events: none;
         }
 
-        /* Page wrapper */
         .theme-page {
             min-height: 100vh;
-            background: var(--page-bg);
+            background: transparent;
             padding: 28px 30px 50px;
         }
 
-        /* Stat cards */
         .theme-stat-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 18px;
             padding: 22px 20px;
+            box-shadow: var(--card-shadow);
             transition: transform 0.2s ease;
         }
 
@@ -708,21 +721,14 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             align-items: center;
             justify-content: center;
             font-size: 1.3rem;
+            color: var(--on-gradient);
             background: linear-gradient(135deg, var(--primary), var(--secondary));
-            opacity: 0.9;
+            opacity: 0.95;
         }
 
-        /* Buttons */
         .btn-theme {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-
-            color: {
-                    {
-                    $isChess ? '#000': '#fff'
-                }
-            }
-
-            ;
+            background: {{ $isChess ? 'var(--secondary)' : 'linear-gradient(135deg, var(--primary), var(--secondary))' }};
+            color: var(--on-gradient) !important;
             border: none;
             border-radius: 10px;
             font-weight: 700;
@@ -735,14 +741,7 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
         .btn-theme:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 22px var(--glow);
-
-            color: {
-                    {
-                    $isChess ? '#000': '#fff'
-                }
-            }
-
-            ;
+            color: var(--on-gradient) !important;
         }
 
         .btn-theme-outline {
@@ -758,30 +757,25 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
 
         .btn-theme-outline:hover {
             background: var(--secondary);
-            color: #000;
+            color: var(--on-secondary);
         }
 
-        /* Badges / pills */
         .theme-badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
             padding: 5px 12px;
             border-radius: 50px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            background: {{ $isChess ? 'var(--secondary)' : 'linear-gradient(135deg, var(--primary), var(--secondary))' }};
             font-size: 0.72rem;
             font-weight: 700;
-
-            color: {
-                    {
-                    $isChess ? '#000': '#fff'
-                }
-            }
-
-            ;
+            color: var(--on-gradient);
         }
 
-        /* XP progress bar */
+        .theme-badge-shape {
+            border-radius: var(--badge-radius) !important;
+        }
+
         .theme-progress-track {
             height: 10px;
             background: var(--surface-alt);
@@ -796,7 +790,6 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             transition: width 0.7s ease;
         }
 
-        /* Section title */
         .theme-section-title {
             font-family: var(--font-display);
             font-size: 1.15rem;
@@ -805,7 +798,6 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             letter-spacing: 0.5px;
         }
 
-        /* Topbar */
         .theme-topbar {
             display: flex;
             align-items: center;
@@ -839,42 +831,21 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-
-            color: {
-                    {
-                    $isChess ? '#000': '#fff'
-                }
-            }
-
-            ;
+            background: {{ $isChess ? 'var(--secondary)' : 'linear-gradient(135deg, var(--primary), var(--secondary))' }};
+            color: var(--on-gradient);
             font-weight: 800;
             font-size: 1rem;
         }
 
-        /* Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: var(--surface);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--border);
-            border-radius: 3px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--text-muted);
-        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--surface); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
         /* ──────────────────────────────────────────────────────────────────
            RESPONSIVE
         ────────────────────────────────────────────────────────────────── */
 
-        /* Mobile sidebar toggle button */
         .layout-menu-toggle {
             display: none;
             flex: 0 0 auto;
@@ -896,9 +867,7 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             color: var(--secondary);
         }
 
-        .sidebar-backdrop {
-            display: none;
-        }
+        .sidebar-backdrop { display: none; }
 
         @media (max-width: 992px) {
             .sidebar {
@@ -908,11 +877,7 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 box-shadow: 14px 0 40px rgba(0, 0, 0, 0.35);
                 z-index: 1101;
             }
-
-            .sidebar.is-open {
-                transform: translateX(0);
-            }
-
+            .sidebar.is-open { transform: translateX(0); }
             .sidebar-backdrop.is-visible {
                 display: block;
                 position: fixed;
@@ -923,23 +888,15 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
                 backdrop-filter: blur(2px);
                 cursor: pointer;
             }
-
-            .layout-menu-toggle {
-                display: inline-flex;
-            }
-
-            .student-main {
-                margin-left: 0;
-            }
+            .layout-menu-toggle { display: inline-flex; }
+            .student-main { margin-left: 0; }
+            .theme-ambient-symbol:nth-child(4) { left: 16px; }
         }
 
         @media (max-width: 767px) {
-            .theme-page {
-                padding: 16px 14px 40px;
-            }
+            .theme-page { padding: 16px 14px 40px; }
         }
 
-        /* Mobile-only top bar */
         .layout-mobile-bar {
             display: none;
             align-items: center;
@@ -959,18 +916,11 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
             font-family: var(--font-display);
         }
 
-        .layout-mobile-brand strong {
-            color: var(--secondary);
-        }
-
-        .layout-mobile-brand-icon {
-            margin-right: 6px;
-        }
+        .layout-mobile-brand strong { color: var(--secondary); }
+        .layout-mobile-brand-icon { margin-right: 6px; }
 
         @media (max-width: 992px) {
-            .layout-mobile-bar {
-                display: flex;
-            }
+            .layout-mobile-bar { display: flex; }
         }
     </style>
 
@@ -978,26 +928,22 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
 </head>
 
 
-<body class="student-theme student-theme-{{ $themeKey }}">
+<body class="theme-{{ $themeKey }} student-theme student-theme-{{ $themeKey }}">
 
-    {{-- Mobile sidebar backdrop --}}
+    <div class="theme-ambient-layer" aria-hidden="true">
+        @foreach(array_slice($decorations, 0, 4) as $deco)
+            <span class="theme-ambient-symbol">{{ $deco }}</span>
+        @endforeach
+    </div>
+
     <button
         type="button"
         class="sidebar-backdrop"
         aria-label="Close navigation menu"
         data-layout-sidebar-close></button>
 
-
-    {{-- =====================================================
-         SIDEBAR
-    ====================================================== --}}
     @include('student.partials.sidebar')
 
-
-    {{-- =====================================================
-         MOBILE-ONLY TOP BAR (hamburger + brand)
-         Only visible on screens ≤ 992px
-    ====================================================== --}}
     <div class="layout-mobile-bar" aria-hidden="true">
         <button
             type="button"
@@ -1014,22 +960,12 @@ $decorations = $themeConfig['decorations'] ?? ['✦','★','◆'];
         </span>
     </div>
 
-
-    {{-- =====================================================
-         MAIN CONTENT
-    ====================================================== --}}
     <main class="student-main">
         @yield('content')
     </main>
 
-
-
-    {{-- =====================================================
-         BOOTSTRAP JS
-    ====================================================== --}}
     <script src="{{ asset('Asset/Bootstrap-5/js/bootstrap.bundle.min.js') }}"></script>
 
-    {{-- Mobile sidebar toggle JS (shared layout) --}}
     <script>
         let revalidatingStudentPage = false;
         const revalidateStudentPage = () => {

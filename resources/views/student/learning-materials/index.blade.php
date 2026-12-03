@@ -116,13 +116,13 @@
 
         <div>
             <div class="d-flex align-items-center gap-2 mb-2">
-                <span class="badge bg-primary-subtle text-primary px-3 py-2">
+                <span class="theme-badge">
                     <i class="bi bi-book-half me-1"></i>
                     LEARN
                 </span>
             </div>
 
-            <h2 class="fw-bold mb-1">
+            <h2 class="fw-bold mb-1" style="color:var(--secondary);font-family:var(--font-display);">
                 Learning Materials
             </h2>
 
@@ -148,8 +148,8 @@
     {{-- Topic Section --}}
     <div class="mb-4">
 
-        <h5 class="fw-bold mb-3">
-            <i class="bi bi-grid-fill me-2 text-primary"></i>
+        <h5 class="fw-bold mb-3" style="font-family:var(--font-display);">
+            <i class="bi bi-grid-fill me-2" style="color:var(--secondary);"></i>
             Explore Topics
         </h5>
 
@@ -157,7 +157,7 @@
 
             {{-- All Topics --}}
             <a href="{{ route('student.learning-materials.index') }}"
-                class="btn {{ !request('topic') ? 'btn-primary' : 'btn-outline-secondary' }} rounded-pill px-4">
+                class="btn {{ !request('topic') ? 'btn-theme' : 'btn-theme-outline' }} rounded-pill px-4">
 
                 <i class="bi bi-stars me-1"></i>
                 All Topics
@@ -173,8 +173,8 @@
                     ['topic' => $topic->id]
                 ) }}"
                 class="btn {{ request('topic') == $topic->id
-                    ? 'btn-primary'
-                    : 'btn-outline-secondary' }}
+                    ? 'btn-theme'
+                    : 'btn-theme-outline' }}
                     rounded-pill px-4">
 
                 {{ $topic->name }}
@@ -213,11 +213,11 @@
 
                 @else
 
-                <div class="d-flex align-items-center justify-content-center bg-primary-subtle"
-                    style="height:190px;">
+                <div class="d-flex align-items-center justify-content-center"
+                    style="height:190px;background:var(--surface-alt);">
 
-                    <i class="bi bi-book-half text-primary"
-                        style="font-size:55px;"></i>
+                    <i class="bi bi-book-half"
+                        style="font-size:55px;color:var(--secondary);"></i>
 
                 </div>
 
@@ -229,7 +229,7 @@
                     {{-- Topic + Difficulty --}}
                     <div class="d-flex flex-wrap gap-2 mb-3">
 
-                        <span class="badge bg-primary-subtle text-primary">
+                        <span class="badge" style="background:var(--surface-alt);color:var(--secondary);border:1px solid var(--border);">
                             {{ $material->topic }}
                         </span>
 
@@ -269,7 +269,7 @@
                     {{-- Read Button --}}
                     @if($isUnlocked)
                         <a href="{{ route('student.learning-materials.show', $material) }}"
-                            class="btn btn-outline-primary w-100">
+                            class="btn btn-theme-outline w-100">
                             <i class="bi {{ $progress?->completed_at ? 'bi-patch-question' : 'bi-book-open' }} me-1"></i>
                             {{ $progress?->completed_at ? 'Continue to quiz' : 'Start Learning' }}
                         </a>

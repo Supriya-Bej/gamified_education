@@ -12,7 +12,7 @@
     .progress-page {
         padding: 28px 30px 60px;
         min-height: 100vh;
-        background: var(--page-bg);
+        background: transparent;
     }
 
     /* ── Page hero banner ─────────────────────────────────── */
@@ -57,7 +57,7 @@
         padding: 8px 16px;
         border-radius: 50px;
         background: linear-gradient(135deg, var(--primary), var(--secondary));
-        color: #000;
+        color: var(--on-gradient);
         font-size: 0.85rem;
         font-weight: 700;
         margin-top: 18px;
@@ -158,7 +158,7 @@
         border-radius: 50px;
         font-size: 0.82rem;
         font-weight: 700;
-        color: #000;
+        color: var(--on-gradient);
         box-shadow: 0 4px 12px var(--glow);
     }
 
@@ -284,7 +284,7 @@
         background: linear-gradient(135deg, var(--primary), var(--secondary));
         font-size: 0.72rem;
         font-weight: 700;
-        color: #000;
+        color: var(--on-gradient);
     }
 
     /* ── Badge items ──────────────────────────────────────── */
@@ -303,7 +303,7 @@
         width: 48px;
         height: 48px;
         flex-shrink: 0;
-        border-radius: 14px;
+        border-radius: var(--badge-radius, 14px);
         background: var(--surface-alt);
         border: 1px solid var(--border);
         display: flex;

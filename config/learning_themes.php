@@ -5,30 +5,32 @@
 | AI Learning Themes
 |--------------------------------------------------------------------------
 |
-| Each theme drives the whole look of the student dashboard, not just its
-| colors:
+| Each theme drives the whole look of the student dashboard and companion
+| student pages, not just its colors:
 |
-| - badge_shape   the shape used for every "achievement badge" icon
-|                  (hex | shield | diamond | circle | ribbon)
-| - pattern       the background texture behind the whole page
-|                  (dots | grid | checker | circuit | staff | waves | stars)
-| - motion        how the floating theme symbols move
-|                  (float | pulse | drift | flicker)
-| - font_display  the heading/display typeface for this theme
-| - font_url      the Google Fonts stylesheet link for font_display
-| - glow          the color used for the soft halo behind the level ring
+| - color_mode    'dark' or 'light' surface polarity
+| - badge_shape   shape used for achievement badge icons
+|                 (hex | shield | diamond | circle | ribbon)
+| - pattern       background texture behind the whole page
+|                 (checker | staff | code | circuit | atom | grid | waves |
+|                  stars | ruled | puzzle | globe | leaf | parchment |
+|                  compass | mind | momentum | dots)
+| - motion        how floating theme symbols animate
+|                 (float | pulse | drift | flicker)
+| - font_display  heading/display typeface for this theme
+| - font_url      Google Fonts stylesheet link for font_display
+| - path_ranks    progression milestones rendered on the dashboard
 |
 */
 
 return [
 
     'chess' => [
-
         'name' => 'Chess',
         'title' => 'The Grandmaster Arena',
         'subtitle' => 'Tactical Mind & Strategy',
+        'color_mode' => 'dark',
 
-        // High contrast Black & White Chessboard Theme
         'primary' => '#0A0A0C',
         'secondary' => '#FFFFFF',
         'accent' => '#CBD5E1',
@@ -38,18 +40,10 @@ return [
         'border' => '#2E2E3E',
         'text' => '#F8FAFC',
         'muted' => '#94A3B8',
-        'glow' => 'rgba(255, 255, 255, 0.4)',
+        'glow' => 'rgba(255, 255, 255, 0.35)',
 
         'icon' => '♞',
-
-        'decorations' => [
-            '♔',
-            '♕',
-            '♖',
-            '♗',
-            '♘',
-            '♙',
-        ],
+        'decorations' => ['♔', '♕', '♖', '♗', '♘', '♙'],
 
         'badge_shape' => 'shield',
         'pattern' => 'checker',
@@ -59,6 +53,8 @@ return [
 
         'gamified_rank' => 'Knight Tactician',
         'gamified_motto' => 'Every move counts in the game of knowledge.',
+        'welcome_message' => 'Welcome to the Grandmaster Arena! Plan your strategy, anticipate challenges, and make your winning move.',
+        'daily_quest' => 'Solve today\'s opening tactical puzzle and master the board',
         'gamified_labels' => [
             'level_prefix' => 'Tactical Tier',
             'quest_title' => "Today's Opening Gambit",
@@ -66,69 +62,196 @@ return [
             'challenge_title' => 'Tactical Challenges',
             'exp_label' => 'Tactical XP',
         ],
+        'feature_kicker' => 'Command the 64 squares',
+        'feature_title' => 'Grandmaster Path',
+        'feature_description' => 'Your chess progression from opening pawn to grandmaster mastery.',
+        'feature_decorations' => '♔ ♕ ♖',
+        'path_ranks' => [
+            ['icon' => '♙', 'label' => 'Pawn'],
+            ['icon' => '♘', 'label' => 'Knight Tactician'],
+            ['icon' => '♗', 'label' => 'Bishop'],
+            ['icon' => '♖', 'label' => 'Rook'],
+            ['icon' => '♕', 'label' => 'Queen'],
+            ['icon' => '♔', 'label' => 'King'],
+        ],
+    ],
 
+
+    'coding' => [
+        'name' => 'Coding',
+        'title' => 'The Code Forge',
+        'subtitle' => 'Logic. Syntax. Creation.',
+        'color_mode' => 'dark',
+
+        'primary' => '#059669',
+        'secondary' => '#34D399',
+        'accent' => '#38BDF8',
+        'background' => '#060B14',
+        'surface' => '#0D1526',
+        'surface_alt' => '#142038',
+        'border' => 'rgba(52, 211, 153, 0.22)',
+        'text' => '#ECFDF5',
+        'muted' => '#94A3B8',
+        'glow' => 'rgba(52, 211, 153, 0.34)',
+
+        'icon' => '</>',
+        'decorations' => ['</>', '{ }', '01', '$_', '=>'],
+
+        'badge_shape' => 'hex',
+        'pattern' => 'code',
+        'motion' => 'pulse',
+        'font_display' => 'JetBrains Mono',
+        'font_url' => 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&display=swap',
+
+        'gamified_rank' => 'Code Architect',
+        'gamified_motto' => 'Every bug solved is a superpower unlocked.',
+        'welcome_message' => 'Welcome to the Code Forge! Write clean logic, debug sharp puzzles, and ship your next creation.',
+        'daily_quest' => 'Solve today\'s algorithm and creative coding challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Build Tier',
+            'quest_title' => "Today's Sprint",
+            'mission_title' => 'Coding Quests',
+            'challenge_title' => 'Build Missions',
+            'exp_label' => 'Dev XP',
+        ],
+        'feature_kicker' => 'Compile your curiosity',
+        'feature_title' => 'Developer Path',
+        'feature_description' => 'Level up from your first script to full-stack system builder.',
+        'feature_decorations' => '</> { } $_',
+        'path_ranks' => [
+            ['icon' => '>_', 'label' => 'Hello World'],
+            ['icon' => '</>', 'label' => 'Code Architect'],
+            ['icon' => '🐞', 'label' => 'Bug Hunter'],
+            ['icon' => '⚙️', 'label' => 'System Builder'],
+            ['icon' => '🚀', 'label' => 'Tech Lead'],
+            ['icon' => '⚡', 'label' => 'Principal Dev'],
+        ],
+    ],
+
+
+    'technology' => [
+        'name' => 'Technology',
+        'title' => 'The Cyber Frontier',
+        'subtitle' => 'Innovate. Connect. Engineer.',
+        'color_mode' => 'dark',
+
+        'primary' => '#0891B2',
+        'secondary' => '#00E5FF',
+        'accent' => '#7C4DFF',
+        'background' => '#05080D',
+        'surface' => '#0C121A',
+        'surface_alt' => '#121C27',
+        'border' => 'rgba(0, 229, 255, 0.20)',
+        'text' => '#EAFBFF',
+        'muted' => '#8EA4B5',
+        'glow' => 'rgba(0, 229, 255, 0.35)',
+
+        'icon' => '🤖',
+        'decorations' => ['⚡', '🤖', '📡', '⚙️', '01'],
+
+        'badge_shape' => 'hex',
+        'pattern' => 'circuit',
+        'motion' => 'pulse',
+        'font_display' => 'Space Grotesk',
+        'font_url' => 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap',
+
+        'gamified_rank' => 'Systems Pioneer',
+        'gamified_motto' => 'The future belongs to those who understand how it works.',
+        'welcome_message' => 'Welcome to the Cyber Frontier! Explore smart systems, digital tools, and emerging tech.',
+        'daily_quest' => 'Complete today\'s digital systems and tech discovery quest',
+        'gamified_labels' => [
+            'level_prefix' => 'Tech Tier',
+            'quest_title' => "Today's Signal",
+            'mission_title' => 'Tech Quests',
+            'challenge_title' => 'Lab Missions',
+            'exp_label' => 'Tech XP',
+        ],
+        'feature_kicker' => 'Power up your tech stack',
+        'feature_title' => 'Cyber Frontier Path',
+        'feature_description' => 'Trace circuits, decode modern computing, and master digital innovation.',
+        'feature_decorations' => '⚡ 🤖 📡',
+        'path_ranks' => [
+            ['icon' => '🔌', 'label' => 'Circuit Scout'],
+            ['icon' => '🤖', 'label' => 'Systems Pioneer'],
+            ['icon' => '🛰️', 'label' => 'Network Explorer'],
+            ['icon' => '⚙️', 'label' => 'Hardware Crafter'],
+            ['icon' => '🧠', 'label' => 'AI Strategist'],
+            ['icon' => '✨', 'label' => 'Tech Visionary'],
+        ],
     ],
 
 
     'music' => [
-
         'name' => 'Music',
         'title' => 'The Music Room',
         'subtitle' => 'Find your rhythm. Create your sound.',
+        'color_mode' => 'light',
 
-        'primary' => '#8E44AD',
-        'secondary' => '#80449B',
+        'primary' => '#7D3C98',
+        'secondary' => '#8E44AD',
         'accent' => '#C548A0',
         'background' => '#FAF9F6',
         'surface' => '#FFFFFF',
         'surface_alt' => '#F1ECF5',
-        'border' => 'rgba(142,68,173,0.16)',
+        'border' => 'rgba(142, 68, 173, 0.18)',
         'text' => '#26202B',
-        'muted' => '#756B7D',
-        'glow' => '#D6A2E8',
+        'muted' => '#6D6276',
+        'glow' => 'rgba(142, 68, 173, 0.28)',
 
         'icon' => '♫',
-
-        'decorations' => [
-            '♪',
-            '♫',
-            '♩',
-            '♬',
-        ],
+        'decorations' => ['♪', '♫', '♩', '♬', '𝄞'],
 
         'badge_shape' => 'circle',
         'pattern' => 'staff',
         'motion' => 'pulse',
         'font_display' => 'Playfair Display',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&display=swap',
+
         'gamified_rank' => 'Rhythm Maker',
         'gamified_motto' => 'Every great song starts with one note.',
         'welcome_message' => 'Welcome to your music room. Find your rhythm, explore new sounds, and compose your next success.',
         'daily_quest' => 'Warm up with a rhythm and note challenge',
-
+        'gamified_labels' => [
+            'level_prefix' => 'Tempo Tier',
+            'quest_title' => "Today's Encore",
+            'mission_title' => 'Studio Quests',
+            'challenge_title' => 'Sound Challenges',
+            'exp_label' => 'Harmony XP',
+        ],
+        'feature_kicker' => 'Find your rhythm',
+        'feature_title' => 'The Music Room',
+        'feature_description' => 'Tune in, follow the beat, and turn each quest into a new composition.',
+        'feature_decorations' => '♫ ♪ ♬',
+        'path_ranks' => [
+            ['icon' => '♩', 'label' => 'Listener'],
+            ['icon' => '♫', 'label' => 'Rhythm Maker'],
+            ['icon' => '🎹', 'label' => 'Harmonist'],
+            ['icon' => '🎸', 'label' => 'Soloist'],
+            ['icon' => '🎼', 'label' => 'Composer'],
+            ['icon' => '𝄞', 'label' => 'Maestro'],
+        ],
     ],
 
 
     'sports' => [
-
         'name' => 'Sports',
+        'title' => 'The Champion Arena',
+        'subtitle' => 'Train Hard. Play Smart. Win Together.',
+        'color_mode' => 'dark',
 
-        'primary' => '#FF5722',
-        'secondary' => '#1E88E5',
+        'primary' => '#EA580C',
+        'secondary' => '#FF6D38',
+        'accent' => '#38BDF8',
         'background' => '#08111F',
         'surface' => '#111C2D',
         'surface_alt' => '#19263A',
+        'border' => 'rgba(255, 109, 56, 0.24)',
         'text' => '#FFFFFF',
         'muted' => '#AAB7C8',
-        'glow' => '#FF5722',
+        'glow' => 'rgba(255, 109, 56, 0.36)',
 
         'icon' => '🏆',
-
-        'decorations' => [
-            '⚡',
-            '🏆',
-            '🎯',
-        ],
+        'decorations' => ['⚡', '🏆', '🎯', '⚽', '🏅'],
 
         'badge_shape' => 'shield',
         'pattern' => 'waves',
@@ -136,92 +259,103 @@ return [
         'font_display' => 'Anton',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Anton&display=swap',
 
-    ],
-
-
-    'technology' => [
-
-        'name' => 'Technology',
-
-        'primary' => '#00E5FF',
-        'secondary' => '#7C4DFF',
-        'background' => '#05080D',
-        'surface' => '#0C121A',
-        'surface_alt' => '#121C27',
-        'text' => '#EAFBFF',
-        'muted' => '#8EA4B5',
-        'glow' => '#00E5FF',
-
-        'icon' => '</>',
-
-        'decorations' => [
-            '{ }',
-            '</>',
-            '01',
-            '$_',
+        'gamified_rank' => 'All-Star Challenger',
+        'gamified_motto' => 'Champions are built one drill and one play at a time.',
+        'welcome_message' => 'Welcome to the Champion Arena! Sharpen your game sense, master rules & tactics, and chase the podium.',
+        'daily_quest' => 'Complete today\'s stadium tactics and sports trivia drill',
+        'gamified_labels' => [
+            'level_prefix' => 'League Tier',
+            'quest_title' => "Today's Matchup",
+            'mission_title' => 'Arena Quests',
+            'challenge_title' => 'Field Drills',
+            'exp_label' => 'Victory XP',
         ],
-
-        'badge_shape' => 'hex',
-        'pattern' => 'circuit',
-        'motion' => 'pulse',
-        'font_display' => 'JetBrains Mono',
-        'font_url' => 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&display=swap',
-
+        'feature_kicker' => 'Step onto the field',
+        'feature_title' => 'Championship Path',
+        'feature_description' => 'Train like an athlete and rise through every league milestone.',
+        'feature_decorations' => '🏆 ⚡ 🏅',
+        'path_ranks' => [
+            ['icon' => '👟', 'label' => 'Rookie'],
+            ['icon' => '⚽', 'label' => 'All-Star Challenger'],
+            ['icon' => '⚡', 'label' => 'Playmaker'],
+            ['icon' => '🎯', 'label' => 'Team Captain'],
+            ['icon' => '🏅', 'label' => 'MVP'],
+            ['icon' => '🏆', 'label' => 'Champion'],
+        ],
     ],
 
 
     'science' => [
-
         'name' => 'Science',
+        'title' => 'The Discovery Lab',
+        'subtitle' => 'Observe. Hypothesize. Experiment.',
+        'color_mode' => 'light',
 
-        'primary' => '#16A085',
-        'secondary' => '#3498DB',
-        'background' => '#F4FAF9',
+        'primary' => '#0F766E',
+        'secondary' => '#0D9488',
+        'accent' => '#0284C7',
+        'background' => '#F2FAF8',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#EAF6F4',
-        'text' => '#17332E',
-        'muted' => '#6C8580',
-        'glow' => '#3498DB',
+        'surface_alt' => '#E6F5F2',
+        'border' => 'rgba(13, 148, 136, 0.18)',
+        'text' => '#142F2B',
+        'muted' => '#5A7671',
+        'glow' => 'rgba(13, 148, 136, 0.26)',
 
-        'icon' => '⚗',
-
-        'decorations' => [
-            '⚛',
-            '⚗',
-            '◉',
-        ],
+        'icon' => '🔬',
+        'decorations' => ['⚛', '⚗', '🔬', '🧬', '◉'],
 
         'badge_shape' => 'hex',
-        'pattern' => 'grid',
+        'pattern' => 'atom',
         'motion' => 'drift',
         'font_display' => 'Space Grotesk',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap',
 
+        'gamified_rank' => 'Lab Researcher',
+        'gamified_motto' => 'Every question is the spark of a new discovery.',
+        'welcome_message' => 'Welcome to the Discovery Lab! Test bold hypotheses, explore physics & life sciences, and unlock breakthroughs.',
+        'daily_quest' => 'Run today\'s science investigation and quiz experiment',
+        'gamified_labels' => [
+            'level_prefix' => 'Lab Tier',
+            'quest_title' => "Today's Experiment",
+            'mission_title' => 'Discovery Quests',
+            'challenge_title' => 'Lab Challenges',
+            'exp_label' => 'Research XP',
+        ],
+        'feature_kicker' => 'Inside the laboratory',
+        'feature_title' => 'Discovery Path',
+        'feature_description' => 'From curious observer to lead scientist — test ideas and prove what works.',
+        'feature_decorations' => '⚛ 🔬 🧬',
+        'path_ranks' => [
+            ['icon' => '🔭', 'label' => 'Observer'],
+            ['icon' => '🔬', 'label' => 'Lab Researcher'],
+            ['icon' => '⚗', 'label' => 'Experimenter'],
+            ['icon' => '🧬', 'label' => 'Analyst'],
+            ['icon' => '⚛', 'label' => 'Innovator'],
+            ['icon' => '🧪', 'label' => 'Chief Scientist'],
+        ],
     ],
 
 
     'mathematics' => [
-
         'name' => 'Mathematics',
+        'title' => 'The Theorem Studio',
+        'subtitle' => 'Patterns. Precision. Proof.',
+        'color_mode' => 'light',
 
-        'primary' => '#3949AB',
-        'secondary' => '#7986CB',
-        'background' => '#F5F7FF',
+        'primary' => '#283593',
+        'secondary' => '#3949AB',
+        'accent' => '#5C6BC0',
+        'background' => '#F4F6FF',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#E9EDFF',
-        'text' => '#202640',
-        'muted' => '#6C7390',
-        'glow' => '#7986CB',
+        'surface_alt' => '#E8ECFF',
+        'border' => 'rgba(57, 73, 171, 0.18)',
+        'text' => '#1D2342',
+        'muted' => '#5D6687',
+        'glow' => 'rgba(57, 73, 171, 0.25)',
 
         'icon' => '∑',
-
-        'decorations' => [
-            '∑',
-            'π',
-            '√',
-            '∞',
-            'x²',
-        ],
+        'decorations' => ['∑', 'π', '√', '∞', 'x²'],
 
         'badge_shape' => 'diamond',
         'pattern' => 'grid',
@@ -229,99 +363,259 @@ return [
         'font_display' => 'IBM Plex Serif',
         'font_url' => 'https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@600;700&display=swap',
 
+        'gamified_rank' => 'Equation Solver',
+        'gamified_motto' => 'Numbers tell the story of how the universe fits together.',
+        'welcome_message' => 'Welcome to the Theorem Studio! Sharpen your speed, spot hidden patterns, and master every formula.',
+        'daily_quest' => 'Beat the clock on today\'s math speed and logic challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Proof Tier',
+            'quest_title' => "Today's Equation",
+            'mission_title' => 'Math Quests',
+            'challenge_title' => 'Number Challenges',
+            'exp_label' => 'Logic XP',
+        ],
+        'feature_kicker' => 'Precision meets speed',
+        'feature_title' => "Euler's Ascent",
+        'feature_description' => 'Build mental agility from quick arithmetic to elegant proofs.',
+        'feature_decorations' => '∑ π ∞',
+        'path_ranks' => [
+            ['icon' => '➕', 'label' => 'Counter'],
+            ['icon' => '∑', 'label' => 'Equation Solver'],
+            ['icon' => '📐', 'label' => 'Geometer'],
+            ['icon' => 'π', 'label' => 'Pattern Master'],
+            ['icon' => '√', 'label' => 'Theorist'],
+            ['icon' => '∞', 'label' => 'Mathematician'],
+        ],
     ],
 
 
     'creative' => [
-
         'name' => 'Creative',
         'title' => 'The Art Studio',
         'subtitle' => 'Imagine. Experiment. Create.',
+        'color_mode' => 'light',
 
-        'primary' => '#E84393',
+        'primary' => '#D81B60',
         'secondary' => '#B42374',
         'accent' => '#6C5CE7',
         'background' => '#FFF8FC',
         'surface' => '#FFFFFF',
         'surface_alt' => '#FFF0F7',
-        'border' => 'rgba(180,35,116,0.16)',
+        'border' => 'rgba(180, 35, 116, 0.18)',
         'text' => '#30202A',
-        'muted' => '#806B75',
-        'glow' => '#FDCB6E',
+        'muted' => '#745E6A',
+        'glow' => 'rgba(216, 27, 96, 0.25)',
 
         'icon' => '🎨',
-
-        'decorations' => [
-            '✦',
-            '✿',
-            '✎',
-            '★',
-        ],
+        'decorations' => ['✦', '✿', '✎', '★', '🎨'],
 
         'badge_shape' => 'diamond',
         'pattern' => 'stars',
         'motion' => 'float',
         'font_display' => 'Bricolage Grotesque',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap',
+
         'gamified_rank' => 'Color Creator',
         'gamified_motto' => 'Every idea begins with a splash of color.',
         'welcome_message' => 'Welcome to your art studio. Pick your colors, try something new, and make every quest your canvas.',
         'daily_quest' => 'Explore a new color and creativity challenge',
-
+        'gamified_labels' => [
+            'level_prefix' => 'Studio Tier',
+            'quest_title' => "Today's Canvas",
+            'mission_title' => 'Studio Quests',
+            'challenge_title' => 'Creative Challenges',
+            'exp_label' => 'Palette XP',
+        ],
+        'feature_kicker' => 'Your creative corner',
+        'feature_title' => 'The Art Studio',
+        'feature_description' => 'Mix ideas, explore color, and make every quest your canvas.',
+        'feature_decorations' => '✎ ✿ 🎨',
+        'path_ranks' => [
+            ['icon' => '✏️', 'label' => 'Sketcher'],
+            ['icon' => '🎨', 'label' => 'Color Creator'],
+            ['icon' => '🖌️', 'label' => 'Illustrator'],
+            ['icon' => '🖼️', 'label' => 'Curator'],
+            ['icon' => '✨', 'label' => 'Art Director'],
+            ['icon' => '👑', 'label' => 'Master Creator'],
+        ],
     ],
 
 
     'reading' => [
-
         'name' => 'Reading',
+        'title' => 'The Story Library',
+        'subtitle' => 'Read Deeply. Imagine Widely.',
+        'color_mode' => 'light',
 
-        'primary' => '#795548',
-        'secondary' => '#A1887F',
-        'background' => '#F7F1E8',
-        'surface' => '#FFFDF8',
-        'surface_alt' => '#EFE5D4',
+        'primary' => '#5D4037',
+        'secondary' => '#6D4C41',
+        'accent' => '#8D6E63',
+        'background' => '#F8F2E9',
+        'surface' => '#FFFDF9',
+        'surface_alt' => '#EFE4D4',
+        'border' => 'rgba(109, 76, 65, 0.20)',
         'text' => '#30271F',
-        'muted' => '#76695D',
-        'glow' => '#A1887F',
+        'muted' => '#6B5D51',
+        'glow' => 'rgba(109, 76, 65, 0.25)',
 
         'icon' => '📖',
-
-        'decorations' => [
-            '"',
-            '"',
-            '✦',
-            '📖',
-        ],
+        'decorations' => ['📖', '✒️', '🔖', '✦'],
 
         'badge_shape' => 'circle',
-        'pattern' => 'dots',
+        'pattern' => 'ruled',
         'motion' => 'flicker',
         'font_display' => 'Lora',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Lora:wght@600;700&display=swap',
 
+        'gamified_rank' => 'Story Seeker',
+        'gamified_motto' => 'A reader lives a thousand lives across every chapter.',
+        'welcome_message' => 'Welcome to the Story Library! Turn the page on fresh passages, sharper comprehension, and timeless ideas.',
+        'daily_quest' => 'Explore today\'s reading comprehension and story quest',
+        'gamified_labels' => [
+            'level_prefix' => 'Chapter Tier',
+            'quest_title' => "Today's Chapter",
+            'mission_title' => 'Reading Quests',
+            'challenge_title' => 'Story Challenges',
+            'exp_label' => 'Literary XP',
+        ],
+        'feature_kicker' => 'Turn the next page',
+        'feature_title' => 'Literary Odyssey',
+        'feature_description' => 'Grow your vocabulary, comprehension, and storytelling insight chapter by chapter.',
+        'feature_decorations' => '📖 ✒️ 🔖',
+        'path_ranks' => [
+            ['icon' => '🔖', 'label' => 'Page Turner'],
+            ['icon' => '📖', 'label' => 'Story Seeker'],
+            ['icon' => '✒️', 'label' => 'Wordsmith'],
+            ['icon' => '📜', 'label' => 'Narrator'],
+            ['icon' => '🦉', 'label' => 'Scholar'],
+            ['icon' => '📚', 'label' => 'Grand Author'],
+        ],
+    ],
+
+
+    'puzzles' => [
+        'name' => 'Puzzles',
+        'title' => 'The Logic Labyrinth',
+        'subtitle' => 'Spot Patterns. Crack Codes. Outthink.',
+        'color_mode' => 'light',
+
+        'primary' => '#5B21B6',
+        'secondary' => '#6D28D9',
+        'accent' => '#D97706',
+        'background' => '#F5F3FF',
+        'surface' => '#FFFFFF',
+        'surface_alt' => '#EDE9FE',
+        'border' => 'rgba(109, 40, 217, 0.18)',
+        'text' => '#1E1B4B',
+        'muted' => '#5B5680',
+        'glow' => 'rgba(109, 40, 217, 0.25)',
+
+        'icon' => '🧩',
+        'decorations' => ['🧩', '🔑', '◈', '❖', '❓'],
+
+        'badge_shape' => 'diamond',
+        'pattern' => 'puzzle',
+        'motion' => 'float',
+        'font_display' => 'Space Grotesk',
+        'font_url' => 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap',
+
+        'gamified_rank' => 'Pattern Solver',
+        'gamified_motto' => 'Every riddle holds the key to its own solution.',
+        'welcome_message' => 'Welcome to the Logic Labyrinth! Connect hidden clues, decode tricky sequences, and unlock every vault.',
+        'daily_quest' => 'Crack today\'s brainteaser and logic sequence puzzle',
+        'gamified_labels' => [
+            'level_prefix' => 'Enigma Tier',
+            'quest_title' => "Today's Riddle",
+            'mission_title' => 'Puzzle Quests',
+            'challenge_title' => 'Brain Challenges',
+            'exp_label' => 'Logic XP',
+        ],
+        'feature_kicker' => 'Unlock the next clue',
+        'feature_title' => 'Enigma Path',
+        'feature_description' => 'Trace patterns, test deductions, and conquer progressively deeper mysteries.',
+        'feature_decorations' => '🧩 🔑 ❖',
+        'path_ranks' => [
+            ['icon' => '❓', 'label' => 'Riddler'],
+            ['icon' => '🧩', 'label' => 'Pattern Solver'],
+            ['icon' => '🔍', 'label' => 'Clue Hunter'],
+            ['icon' => '🔑', 'label' => 'Cipher Breaker'],
+            ['icon' => '🧠', 'label' => 'Mastermind'],
+            ['icon' => '👑', 'label' => 'Grand Puzzler'],
+        ],
+    ],
+
+
+    'general_knowledge' => [
+        'name' => 'General Knowledge',
+        'title' => 'The World Atlas',
+        'subtitle' => 'Explore Facts. Connect Cultures. Know More.',
+        'color_mode' => 'light',
+
+        'primary' => '#0369A1',
+        'secondary' => '#0284C7',
+        'accent' => '#0D9488',
+        'background' => '#F0F7FF',
+        'surface' => '#FFFFFF',
+        'surface_alt' => '#E0EEFF',
+        'border' => 'rgba(2, 132, 199, 0.18)',
+        'text' => '#0F2942',
+        'muted' => '#546E8A',
+        'glow' => 'rgba(2, 132, 199, 0.25)',
+
+        'icon' => '🌎',
+        'decorations' => ['🌎', '🧭', '🏛️', '💡', '✦'],
+
+        'badge_shape' => 'circle',
+        'pattern' => 'globe',
+        'motion' => 'drift',
+        'font_display' => 'Plus Jakarta Sans',
+        'font_url' => 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap',
+
+        'gamified_rank' => 'World Scholar',
+        'gamified_motto' => 'Curiosity turns the whole world into your classroom.',
+        'welcome_message' => 'Welcome to the World Atlas! Journey across science, landmarks, inventions, and remarkable world facts.',
+        'daily_quest' => 'Take today\'s rapid-fire world trivia challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Scholar Tier',
+            'quest_title' => "Today's Fact Hunt",
+            'mission_title' => 'Discovery Quests',
+            'challenge_title' => 'Trivia Challenges',
+            'exp_label' => 'Wisdom XP',
+        ],
+        'feature_kicker' => 'Across every continent',
+        'feature_title' => 'Odyssey Path',
+        'feature_description' => 'Connect everyday wonders, world capitals, and timeless discoveries.',
+        'feature_decorations' => '🌎 🧭 💡',
+        'path_ranks' => [
+            ['icon' => '🗺️', 'label' => 'Wanderer'],
+            ['icon' => '🌎', 'label' => 'World Scholar'],
+            ['icon' => '🧭', 'label' => 'Fact Finder'],
+            ['icon' => '🏛️', 'label' => 'Polymath'],
+            ['icon' => '🦉', 'label' => 'Sage'],
+            ['icon' => '🌟', 'label' => 'Grand Explorer'],
+        ],
     ],
 
 
     'business' => [
-
         'name' => 'Business',
+        'title' => 'The Venture Hub',
+        'subtitle' => 'Strategize. Lead. Build Value.',
+        'color_mode' => 'light',
 
-        'primary' => '#1565C0',
-        'secondary' => '#42A5F5',
-        'background' => '#F4F7FB',
+        'primary' => '#0D47A1',
+        'secondary' => '#1565C0',
+        'accent' => '#0288D1',
+        'background' => '#F3F6FB',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#EAF2FA',
+        'surface_alt' => '#E7EFFA',
+        'border' => 'rgba(21, 101, 192, 0.18)',
         'text' => '#172033',
-        'muted' => '#697386',
-        'glow' => '#42A5F5',
+        'muted' => '#5C687E',
+        'glow' => 'rgba(21, 101, 192, 0.24)',
 
         'icon' => '📈',
-
-        'decorations' => [
-            '↗',
-            '◈',
-            '$',
-        ],
+        'decorations' => ['↗', '◈', '💼', '📈'],
 
         'badge_shape' => 'ribbon',
         'pattern' => 'waves',
@@ -329,29 +623,51 @@ return [
         'font_display' => 'Manrope',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap',
 
+        'gamified_rank' => 'Venture Strategist',
+        'gamified_motto' => 'Great ventures start with clear thinking and bold execution.',
+        'welcome_message' => 'Welcome to the Venture Hub! Analyze smart decisions, sharpen leadership, and grow real-world strategy.',
+        'daily_quest' => 'Complete today\'s leadership and business strategy mission',
+        'gamified_labels' => [
+            'level_prefix' => 'Venture Tier',
+            'quest_title' => "Today's Brief",
+            'mission_title' => 'Strategy Quests',
+            'challenge_title' => 'Case Challenges',
+            'exp_label' => 'Impact XP',
+        ],
+        'feature_kicker' => 'Build what matters',
+        'feature_title' => 'Venture Path',
+        'feature_description' => 'Grow from sharp analyst to visionary founder one decision at a time.',
+        'feature_decorations' => '📈 💼 ↗',
+        'path_ranks' => [
+            ['icon' => '📋', 'label' => 'Analyst'],
+            ['icon' => '📈', 'label' => 'Venture Strategist'],
+            ['icon' => '🤝', 'label' => 'Deal Maker'],
+            ['icon' => '💼', 'label' => 'Founder'],
+            ['icon' => '🏛️', 'label' => 'Executive'],
+            ['icon' => '👑', 'label' => 'Visionary'],
+        ],
     ],
 
 
     'gaming' => [
-
         'name' => 'Gaming',
+        'title' => 'The Quest Arcade',
+        'subtitle' => 'Play. Strategize. Level Up.',
+        'color_mode' => 'dark',
 
         'primary' => '#7C4DFF',
         'secondary' => '#E040FB',
+        'accent' => '#00E5FF',
         'background' => '#080512',
         'surface' => '#140C20',
         'surface_alt' => '#211532',
+        'border' => 'rgba(224, 64, 251, 0.24)',
         'text' => '#FFFFFF',
         'muted' => '#B8AFC5',
-        'glow' => '#E040FB',
+        'glow' => 'rgba(224, 64, 251, 0.36)',
 
         'icon' => '🎮',
-
-        'decorations' => [
-            '✦',
-            '◆',
-            '★',
-        ],
+        'decorations' => ['🎮', '✦', '◆', '★', '👾'],
 
         'badge_shape' => 'diamond',
         'pattern' => 'stars',
@@ -359,6 +675,29 @@ return [
         'font_display' => 'Orbitron',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&display=swap',
 
+        'gamified_rank' => 'Guild Striker',
+        'gamified_motto' => 'Every stage cleared unlocks a stronger version of you.',
+        'welcome_message' => 'Welcome to the Quest Arcade! Chain combos, conquer boss challenges, and climb the leaderboard.',
+        'daily_quest' => 'Clear today\'s arcade boss quest and claim bonus XP',
+        'gamified_labels' => [
+            'level_prefix' => 'Arcade Tier',
+            'quest_title' => "Today's Boss Stage",
+            'mission_title' => 'Arcade Quests',
+            'challenge_title' => 'Co-op Challenges',
+            'exp_label' => 'Arcade XP',
+        ],
+        'feature_kicker' => 'Insert curiosity to play',
+        'feature_title' => 'Quest Arcade Path',
+        'feature_description' => 'Power up your skill tree from Player One to Grand Legend.',
+        'feature_decorations' => '🎮 👾 ★',
+        'path_ranks' => [
+            ['icon' => '🕹️', 'label' => 'Player One'],
+            ['icon' => '🎮', 'label' => 'Guild Striker'],
+            ['icon' => '⚔️', 'label' => 'Boss Slayer'],
+            ['icon' => '🛡️', 'label' => 'Guild Leader'],
+            ['icon' => '⚡', 'label' => 'Speedrunner'],
+            ['icon' => '👑', 'label' => 'Grand Legend'],
+        ],
     ],
 
 
@@ -366,30 +705,24 @@ return [
         'name' => 'Environment',
         'title' => 'The Green Earth Lab',
         'subtitle' => 'Protect. Restore. Sustain.',
+        'color_mode' => 'light',
 
         'primary' => '#1B5E20',
-        'secondary' => '#4CAF50',
-        'accent' => '#8BC34A',
+        'secondary' => '#2E7D32',
+        'accent' => '#558B2F',
         'background' => '#F1F8F1',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#E8F5E9',
-        'border' => 'rgba(27,94,32,0.14)',
+        'surface_alt' => '#E4F3E5',
+        'border' => 'rgba(27, 94, 32, 0.18)',
         'text' => '#1B2E1C',
-        'muted' => '#5D7A5E',
-        'glow' => 'rgba(76,175,80,0.45)',
+        'muted' => '#4F6B50',
+        'glow' => 'rgba(46, 125, 50, 0.28)',
 
         'icon' => '🌱',
-
-        'decorations' => [
-            '🌿',
-            '🌍',
-            '♻️',
-            '🌱',
-            '🌳',
-        ],
+        'decorations' => ['🌿', '🌍', '♻️', '🌱', '🌳'],
 
         'badge_shape' => 'circle',
-        'pattern' => 'dots',
+        'pattern' => 'leaf',
         'motion' => 'float',
         'font_display' => 'DM Sans',
         'font_url' => 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap',
@@ -398,13 +731,24 @@ return [
         'gamified_motto' => 'Every small act of care makes the world greener.',
         'welcome_message' => 'Welcome, Earth Guardian! Your missions protect the planet — one real-world action at a time.',
         'daily_quest' => 'Complete today\'s environmental action challenge',
-
         'gamified_labels' => [
             'level_prefix' => 'Guardian Tier',
             'quest_title' => "Today's Eco Mission",
             'mission_title' => 'Green Quests',
             'challenge_title' => 'Field Missions',
             'exp_label' => 'Eco XP',
+        ],
+        'feature_kicker' => 'Sustain our living planet',
+        'feature_title' => 'Guardian Path',
+        'feature_description' => 'Grow from seed-planter to climate steward through eco sorting and field missions.',
+        'feature_decorations' => '🌱 🌿 🌍',
+        'path_ranks' => [
+            ['icon' => '🌾', 'label' => 'Seedling'],
+            ['icon' => '🌱', 'label' => 'Earth Guardian'],
+            ['icon' => '♻️', 'label' => 'Eco Steward'],
+            ['icon' => '🌿', 'label' => 'Conservationist'],
+            ['icon' => '🌳', 'label' => 'Forest Keeper'],
+            ['icon' => '🌍', 'label' => 'Planet Protector'],
         ],
     ],
 
@@ -413,25 +757,51 @@ return [
         'name' => 'History',
         'title' => 'The Time Vault',
         'subtitle' => 'Discover. Connect. Remember.',
-        'primary' => '#6D4C41',
-        'secondary' => '#A1887F',
-        'accent' => '#D7CCC8',
+        'color_mode' => 'light',
+
+        'primary' => '#5D4037',
+        'secondary' => '#6D4C41',
+        'accent' => '#8D6E63',
         'background' => '#FBF7F4',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#F3ECE6',
-        'border' => 'rgba(109,76,65,0.14)',
+        'surface_alt' => '#F2EAE3',
+        'border' => 'rgba(109, 76, 65, 0.18)',
         'text' => '#2C1810',
-        'muted' => '#7D6558',
-        'glow' => 'rgba(161,136,127,0.5)',
+        'muted' => '#6E5649',
+        'glow' => 'rgba(109, 76, 65, 0.26)',
+
         'icon' => '📜',
         'decorations' => ['⚔️', '🏛️', '📜', '🗺️'],
+
         'badge_shape' => 'shield',
-        'pattern' => 'dots',
+        'pattern' => 'parchment',
         'motion' => 'drift',
         'font_display' => 'Playfair Display',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&display=swap',
+
         'gamified_rank' => 'Time Scholar',
         'gamified_motto' => 'History is the greatest teacher — read it wisely.',
+        'welcome_message' => 'Welcome to the Time Vault! Step through ancient civilizations, turning points, and human stories.',
+        'daily_quest' => 'Uncover today\'s historical timeline and chronicle challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Era Tier',
+            'quest_title' => "Today's Chronicle",
+            'mission_title' => 'History Quests',
+            'challenge_title' => 'Archive Missions',
+            'exp_label' => 'Lore XP',
+        ],
+        'feature_kicker' => 'Journey across eras',
+        'feature_title' => 'Chronicle Path',
+        'feature_description' => 'Trace civilizations and connect past breakthroughs to the modern world.',
+        'feature_decorations' => '📜 🏛️ ⚔️',
+        'path_ranks' => [
+            ['icon' => '🏺', 'label' => 'Apprentice'],
+            ['icon' => '📜', 'label' => 'Time Scholar'],
+            ['icon' => '🏛️', 'label' => 'Archivist'],
+            ['icon' => '🗺️', 'label' => 'Historian'],
+            ['icon' => '⚔️', 'label' => 'Keeper of Lore'],
+            ['icon' => '👑', 'label' => 'Grand Chronicler'],
+        ],
     ],
 
 
@@ -439,25 +809,51 @@ return [
         'name' => 'Geography',
         'title' => 'The World Explorer',
         'subtitle' => 'Navigate. Discover. Map.',
-        'primary' => '#1565C0',
-        'secondary' => '#29B6F6',
-        'accent' => '#80DEEA',
-        'background' => '#F0F8FF',
+        'color_mode' => 'light',
+
+        'primary' => '#0D47A1',
+        'secondary' => '#1565C0',
+        'accent' => '#00838F',
+        'background' => '#EFF7FF',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#E3F2FD',
-        'border' => 'rgba(21,101,192,0.14)',
+        'surface_alt' => '#E1F0FE',
+        'border' => 'rgba(21, 101, 192, 0.18)',
         'text' => '#0D2137',
-        'muted' => '#5C7A95',
-        'glow' => 'rgba(41,182,246,0.45)',
-        'icon' => '🌍',
+        'muted' => '#4E6B86',
+        'glow' => 'rgba(21, 101, 192, 0.25)',
+
+        'icon' => '🧭',
         'decorations' => ['🌍', '🗺️', '🧭', '⛰️'],
+
         'badge_shape' => 'circle',
-        'pattern' => 'waves',
+        'pattern' => 'compass',
         'motion' => 'float',
         'font_display' => 'Nunito',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap',
+
         'gamified_rank' => 'World Navigator',
         'gamified_motto' => 'The world is your classroom — go explore it.',
+        'welcome_message' => 'Welcome, World Navigator! Chart oceans, mountain ranges, and capitals across the globe.',
+        'daily_quest' => 'Navigate today\'s world landmark and map challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Compass Tier',
+            'quest_title' => "Today's Expedition",
+            'mission_title' => 'Explorer Quests',
+            'challenge_title' => 'Map Missions',
+            'exp_label' => 'Explorer XP',
+        ],
+        'feature_kicker' => 'Chart new horizons',
+        'feature_title' => 'Meridian Path',
+        'feature_description' => 'Master terrains, climates, and global cultures on your expedition.',
+        'feature_decorations' => '🧭 🌍 ⛰️',
+        'path_ranks' => [
+            ['icon' => '🥾', 'label' => 'Traveler'],
+            ['icon' => '🧭', 'label' => 'World Navigator'],
+            ['icon' => '🗺️', 'label' => 'Cartographer'],
+            ['icon' => '⛰️', 'label' => 'Pathfinder'],
+            ['icon' => '⛵', 'label' => 'Expedition Lead'],
+            ['icon' => '🌍', 'label' => 'Grand Explorer'],
+        ],
     ],
 
 
@@ -465,25 +861,51 @@ return [
         'name' => 'Psychology',
         'title' => 'The Mind Lab',
         'subtitle' => 'Think. Reflect. Understand.',
-        'primary' => '#6A1B9A',
-        'secondary' => '#AB47BC',
-        'accent' => '#CE93D8',
-        'background' => '#FDF8FF',
+        'color_mode' => 'light',
+
+        'primary' => '#4A148C',
+        'secondary' => '#6A1B9A',
+        'accent' => '#8E24AA',
+        'background' => '#FCF6FF',
         'surface' => '#FFFFFF',
         'surface_alt' => '#F3E5F5',
-        'border' => 'rgba(106,27,154,0.14)',
+        'border' => 'rgba(106, 27, 154, 0.18)',
         'text' => '#1A0A2E',
-        'muted' => '#7B598C',
-        'glow' => 'rgba(171,71,188,0.4)',
+        'muted' => '#6B4E7C',
+        'glow' => 'rgba(106, 27, 154, 0.25)',
+
         'icon' => '🧠',
         'decorations' => ['🧠', '💭', '🔬', '💡'],
+
         'badge_shape' => 'diamond',
-        'pattern' => 'dots',
+        'pattern' => 'mind',
         'motion' => 'pulse',
         'font_display' => 'DM Serif Display',
         'font_url' => 'https://fonts.googleapis.com/css2?family=DM+Serif+Display&display=swap',
+
         'gamified_rank' => 'Mind Explorer',
         'gamified_motto' => 'Understanding yourself is the greatest quest.',
+        'welcome_message' => 'Welcome to the Mind Lab! Explore perception, memory, motivation, and how decisions take shape.',
+        'daily_quest' => 'Reflect on today\'s mindset and cognitive insight quest',
+        'gamified_labels' => [
+            'level_prefix' => 'Insight Tier',
+            'quest_title' => "Today's Reflection",
+            'mission_title' => 'Mind Quests',
+            'challenge_title' => 'Scenario Labs',
+            'exp_label' => 'Insight XP',
+        ],
+        'feature_kicker' => 'Decode how minds work',
+        'feature_title' => 'Insight Path',
+        'feature_description' => 'Build sharper awareness, focus, and empathy step by step.',
+        'feature_decorations' => '🧠 💭 💡',
+        'path_ranks' => [
+            ['icon' => '💭', 'label' => 'Observer'],
+            ['icon' => '🧠', 'label' => 'Mind Explorer'],
+            ['icon' => '💡', 'label' => 'Pattern Thinker'],
+            ['icon' => '🔍', 'label' => 'Analyst'],
+            ['icon' => '✨', 'label' => 'Cognitive Sage'],
+            ['icon' => '🌟', 'label' => 'Master Mentor'],
+        ],
     ],
 
 
@@ -491,25 +913,51 @@ return [
         'name' => 'Self Improvement',
         'title' => 'The Growth Arena',
         'subtitle' => 'Habit. Focus. Become.',
-        'primary' => '#E65100',
-        'secondary' => '#FF8A65',
-        'accent' => '#FFCCBC',
-        'background' => '#FFF8F5',
+        'color_mode' => 'light',
+
+        'primary' => '#BF360C',
+        'secondary' => '#D84315',
+        'accent' => '#EF6C00',
+        'background' => '#FFF7F2',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#FBE9E7',
-        'border' => 'rgba(230,81,0,0.14)',
+        'surface_alt' => '#FDECE3',
+        'border' => 'rgba(216, 67, 21, 0.18)',
         'text' => '#2E1200',
-        'muted' => '#8A5440',
-        'glow' => 'rgba(255,138,101,0.45)',
+        'muted' => '#7A4C3A',
+        'glow' => 'rgba(216, 67, 21, 0.25)',
+
         'icon' => '🎯',
         'decorations' => ['🎯', '🔥', '⚡', '💪'],
+
         'badge_shape' => 'diamond',
-        'pattern' => 'waves',
+        'pattern' => 'momentum',
         'motion' => 'pulse',
         'font_display' => 'Nunito',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap',
+
         'gamified_rank' => 'Growth Champion',
         'gamified_motto' => 'Small daily improvements lead to stunning results.',
+        'welcome_message' => 'Welcome to the Growth Arena! Build winning habits, sharpen focus, and hit your personal milestones.',
+        'daily_quest' => 'Lock in today\'s focus and habit-building challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Momentum Tier',
+            'quest_title' => "Today's Focus",
+            'mission_title' => 'Growth Quests',
+            'challenge_title' => 'Habit Missions',
+            'exp_label' => 'Growth XP',
+        ],
+        'feature_kicker' => 'Compound your progress',
+        'feature_title' => 'Summit Path',
+        'feature_description' => 'Turn consistent daily effort into unstoppable personal mastery.',
+        'feature_decorations' => '🎯 🔥 ⚡',
+        'path_ranks' => [
+            ['icon' => '🌱', 'label' => 'Starter'],
+            ['icon' => '🎯', 'label' => 'Growth Champion'],
+            ['icon' => '🔥', 'label' => 'Habit Builder'],
+            ['icon' => '⚡', 'label' => 'Focus Master'],
+            ['icon' => '🏔️', 'label' => 'Peak Performer'],
+            ['icon' => '👑', 'label' => 'Unstoppable'],
+        ],
     ],
 
 
@@ -517,50 +965,73 @@ return [
         'name' => 'Art',
         'title' => 'The Art Studio',
         'subtitle' => 'Imagine. Experiment. Create.',
-        'primary' => '#E84393',
+        'color_mode' => 'light',
+
+        'primary' => '#D81B60',
         'secondary' => '#B42374',
         'accent' => '#6C5CE7',
         'background' => '#FFF8FC',
         'surface' => '#FFFFFF',
         'surface_alt' => '#FFF0F7',
-        'border' => 'rgba(180,35,116,0.16)',
+        'border' => 'rgba(180, 35, 116, 0.18)',
         'text' => '#30202A',
-        'muted' => '#806B75',
-        'glow' => '#FDCB6E',
+        'muted' => '#745E6A',
+        'glow' => 'rgba(216, 27, 96, 0.25)',
+
         'icon' => '🎨',
-        'decorations' => ['✦', '✿', '✎', '★'],
+        'decorations' => ['✦', '✿', '✎', '★', '🎨'],
+
         'badge_shape' => 'diamond',
         'pattern' => 'stars',
         'motion' => 'float',
         'font_display' => 'Bricolage Grotesque',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap',
+
         'gamified_rank' => 'Color Creator',
         'gamified_motto' => 'Every idea begins with a splash of color.',
         'welcome_message' => 'Welcome to your art studio. Pick your colors, try something new, and make every quest your canvas.',
         'daily_quest' => 'Explore a new color and creativity challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Studio Tier',
+            'quest_title' => "Today's Canvas",
+            'mission_title' => 'Studio Quests',
+            'challenge_title' => 'Creative Challenges',
+            'exp_label' => 'Palette XP',
+        ],
+        'feature_kicker' => 'Your creative corner',
+        'feature_title' => 'The Art Studio',
+        'feature_description' => 'Mix ideas, explore color, and make every quest your canvas.',
+        'feature_decorations' => '✎ ✿ 🎨',
+        'path_ranks' => [
+            ['icon' => '✏️', 'label' => 'Sketcher'],
+            ['icon' => '🎨', 'label' => 'Color Creator'],
+            ['icon' => '🖌️', 'label' => 'Illustrator'],
+            ['icon' => '🖼️', 'label' => 'Curator'],
+            ['icon' => '✨', 'label' => 'Art Director'],
+            ['icon' => '👑', 'label' => 'Master Creator'],
+        ],
     ],
 
 
     'general' => [
-
         'name' => 'General',
+        'title' => 'Personalized Learning Realm',
+        'subtitle' => 'Learn. Play. Challenge. Earn.',
+        'color_mode' => 'light',
 
-        'primary' => '#6C5CE7',
-        'secondary' => '#00CEC9',
-        'background' => '#F7F7FB',
+        'primary' => '#4C3BCE',
+        'secondary' => '#5B47E0',
+        'accent' => '#008B8B',
+        'background' => '#F6F6FC',
         'surface' => '#FFFFFF',
-        'surface_alt' => '#F0F0FA',
+        'surface_alt' => '#ECEBFA',
+        'border' => 'rgba(91, 71, 224, 0.18)',
         'text' => '#25243A',
-        'muted' => '#77758D',
-        'glow' => '#6C5CE7',
+        'muted' => '#66637D',
+        'glow' => 'rgba(91, 71, 224, 0.24)',
 
         'icon' => '✦',
-
-        'decorations' => [
-            '✦',
-            '○',
-            '◇',
-        ],
+        'decorations' => ['✦', '○', '◇', '★'],
 
         'badge_shape' => 'hex',
         'pattern' => 'dots',
@@ -568,6 +1039,29 @@ return [
         'font_display' => 'Bricolage Grotesque',
         'font_url' => 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap',
 
+        'gamified_rank' => 'Curious Explorer',
+        'gamified_motto' => 'Level up your knowledge one quest at a time.',
+        'welcome_message' => 'Welcome to your personalized learning realm! Pick a quest, explore your interests, and earn XP.',
+        'daily_quest' => 'Complete your daily learning warmup challenge',
+        'gamified_labels' => [
+            'level_prefix' => 'Quest Tier',
+            'quest_title' => 'Daily Mission',
+            'mission_title' => 'Learning Quests',
+            'challenge_title' => 'Challenges',
+            'exp_label' => 'Total XP',
+        ],
+        'feature_kicker' => 'Curiosity in motion',
+        'feature_title' => 'Discovery Path',
+        'feature_description' => 'Explore across topics and unlock new skills at every level.',
+        'feature_decorations' => '✦ ◇ ★',
+        'path_ranks' => [
+            ['icon' => '✨', 'label' => 'Newcomer'],
+            ['icon' => '✦', 'label' => 'Curious Explorer'],
+            ['icon' => '🧭', 'label' => 'Pathfinder'],
+            ['icon' => '🏅', 'label' => 'Achiever'],
+            ['icon' => '🦉', 'label' => 'Scholar'],
+            ['icon' => '👑', 'label' => 'Luminary'],
+        ],
     ],
 
 ];

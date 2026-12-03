@@ -201,7 +201,7 @@
 
         <div class="identity-theme">
 
-            {{ ucfirst($theme ?? 'general') }}
+            {{ $theme ?? 'General' }}
 
             Theme
 

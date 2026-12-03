@@ -268,6 +268,8 @@ class StudentDashboardController extends Controller
         $labels = $themeData['labels']
             ?? [];
 
+        $profileMatchesTheme = (bool) ($themeData['profileMatchesTheme'] ?? false);
+
         $playableGames = $gemini->getPlayableGamesForInterests($interests);
         $playableGameIds = $playableGames->modelKeys();
         $playableGamesById = $playableGames->keyBy('id');
@@ -697,24 +699,24 @@ class StudentDashboardController extends Controller
         */
 
         $dashboardTitle =
-            $aiProfile['dashboard_title']
-            ?? 'Your Learning Journey';
+            ($profileMatchesTheme ? ($aiProfile['dashboard_title'] ?? null) : null)
+            ?? ($themeConfig['title'] ?? 'Your Learning Journey');
 
         $tagline =
-            $aiProfile['tagline']
-            ?? 'Learn. Play. Grow.';
+            ($profileMatchesTheme ? ($aiProfile['tagline'] ?? null) : null)
+            ?? ($themeConfig['subtitle'] ?? 'Learn. Play. Grow.');
 
         $motto =
-            $aiProfile['motto']
-            ?? 'Keep learning and keep growing.';
+            ($profileMatchesTheme ? ($aiProfile['motto'] ?? null) : null)
+            ?? ($themeConfig['gamified_motto'] ?? 'Keep learning and keep growing.');
 
         $welcomeMessage =
-            $aiProfile['welcome_message']
-            ?? 'Welcome back! Ready for your next challenge?';
+            ($profileMatchesTheme ? ($aiProfile['welcome_message'] ?? null) : null)
+            ?? ($themeConfig['welcome_message'] ?? 'Welcome back! Ready for your next challenge?');
 
         $dailyQuest =
-            $aiProfile['daily_quest']
-            ?? 'Complete one learning quest today.';
+            ($profileMatchesTheme ? ($aiProfile['daily_quest'] ?? null) : null)
+            ?? ($themeConfig['daily_quest'] ?? 'Complete one learning quest today.');
 
         $dailyMissionTask = $tasks->first();
         $dailyMissionMaterial = null;
@@ -812,6 +814,7 @@ class StudentDashboardController extends Controller
                 'rankTitle',
                 'difficulty',
                 'labels',
+                'profileMatchesTheme',
 
                 'progress',
                 'interests',

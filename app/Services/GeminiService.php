@@ -457,20 +457,26 @@ class GeminiService
 
         foreach ($interests as $item) {
 
-            if (stripos($item, 'chess') !== false) {
+            if (stripos((string) $item, 'chess') !== false) {
                 $hasChess = true;
                 break;
             }
         }
 
+        $preferredThemeKey = $this->resolvePreferredThemeKey($interests, $hasChess);
+        $preferredThemeConfig = config("learning_themes.{$preferredThemeKey}", config('learning_themes.general', []));
+        $preferredMode = $preferredThemeConfig['color_mode'] ?? 'light';
+
         $prompt = "
 You are the AI personalization engine for a gamified education platform.
 
 Create a rich, gamified learning profile for a student based on their preferences.
+Make every field deeply relatable to the student's primary interest so the dashboard feels custom-crafted for that world.
 
 Student Interests: {$interestsList}
 Learning Goal: {$learningGoal}
 Experience Level: {$experienceLevel}
+Recommended Primary Theme Key: {$preferredThemeKey} (color_mode: {$preferredMode})
 
 Theme Selection Rules:
 
@@ -489,37 +495,56 @@ Theme Selection Rules:
 
 2. Otherwise select the strongest matching theme from:
 
-chess, technology, music, sports, science, mathematics, creative, reading, business, gaming, general.
+chess, coding, technology, music, sports, science, mathematics, creative, reading, puzzles, environment, general_knowledge, business, gaming, history, geography, psychology, self_improvement, general.
+
+Mapping guidance:
+- Coding / Programming -> 'coding'
+- Technology / Computers -> 'technology'
+- Art / Drawing / Painting / Design -> 'creative'
+- Math / Mathematics -> 'mathematics'
+- Science / Physics / Chemistry / Biology -> 'science'
+- Music / Singing / Instruments -> 'music'
+- Sports / Athletics -> 'sports'
+- Reading / Books -> 'reading'
+- Puzzles / Logic -> 'puzzles'
+- GK / General Knowledge -> 'general_knowledge'
+- Environment / Eco / Nature -> 'environment'
 
 3. Generate a theme_icon that visually represents the selected visual_theme:
 
 - For music interests, choose exactly one music-related emoji or symbol, such as 🎼, 🎹, 🎸, 🎤, 🎧, or ♫.
 - For art, drawing, painting, or design interests, choose exactly one art-related emoji, such as 🎨, 🖌️, 🖍️, ✏️, or 🖼️.
+- For coding choose </>, 💻, or 🚀; for technology choose 🤖 or ⚡; for mathematics choose ∑ or π; for science choose 🔬 or ⚗; for sports choose 🏆 or ⚽; for reading choose 📖 or ✒️; for puzzles choose 🧩 or 🔑; for general_knowledge choose 🌎 or 🧭; for environment choose 🌱 or 🌿.
 - For other themes, choose one clear emoji or symbol that represents that subject.
-- Never use a generic star or sparkle for music or art.
+- Never use a generic star or sparkle for music, art, or any specific subject theme.
 - Keep theme_icon to a single emoji or symbol, not a description or a combination.
 
-Return ONLY valid JSON.
+4. Choose contrast-safe hex colors matching the theme's color_mode ('dark' or 'light'):
+- If color_mode is 'dark' (chess, coding, technology, sports, gaming): use bright, vivid secondary_color & accent_color that pop clearly against dark surfaces (#05080D–#142038).
+- If color_mode is 'light' (music, science, mathematics, creative, reading, puzzles, environment, general_knowledge, business, history, geography, psychology, self_improvement, general): use rich, deep, saturated primary_color & secondary_color with strong readability on white (#FFFFFF) surfaces. Never return white or pale pastel colors for text/accents on light mode.
 
+5. Personalize dashboard_title, tagline, welcome_message, rank_title, motto, daily_quest, and 3 recommended_topics using metaphors and terminology from the student's interest.
+
+Return ONLY valid JSON with these keys:
 {
-    \"visual_theme\": \"chess\",
-    \"theme_icon\": \"♞\",
-    \"dashboard_title\": \"The Grandmaster Arena\",
-    \"tagline\": \"Outthink. Outplay. Level Up.\",
-    \"welcome_message\": \"Welcome to the Grandmaster Arena! Plan your strategy, anticipate challenges, and make your winning move.\",
-    \"rank_title\": \"Knight Tactician\",
-    \"motto\": \"Every move counts in the game of knowledge.\",
-    \"primary_color\": \"#0a0a0c\",
-    \"secondary_color\": \"#ffffff\",
-    \"accent_color\": \"#94a3b8\",
-    \"color_mode\": \"dark\",
+    \"visual_theme\": \"{$preferredThemeKey}\",
+    \"theme_icon\": \"...\",
+    \"dashboard_title\": \"...\",
+    \"tagline\": \"...\",
+    \"welcome_message\": \"...\",
+    \"rank_title\": \"...\",
+    \"motto\": \"...\",
+    \"primary_color\": \"#...\",
+    \"secondary_color\": \"#...\",
+    \"accent_color\": \"#...\",
+    \"color_mode\": \"{$preferredMode}\",
     \"learning_style\": \"Analytical\",
     \"difficulty\": \"{$experienceLevel}\",
-    \"daily_quest\": \"Solve today's opening tactical puzzle\",
+    \"daily_quest\": \"...\",
     \"recommended_topics\": [
-        \"Chess Tactics & Combinations\",
-        \"Strategic Planning & Center Control\",
-        \"Endgame Fundamentals\"
+        \"Topic 1\",
+        \"Topic 2\",
+        \"Topic 3\"
     ]
 }
 ";
@@ -527,7 +552,13 @@ Return ONLY valid JSON.
         $result = $this->callGemini($prompt);
 
         if ($result && isset($result['visual_theme'])) {
-            return $result;
+            return $this->normalizeProfileResult(
+                $result,
+                $interests,
+                $learningGoal,
+                $experienceLevel,
+                $hasChess
+            );
         }
 
         return $this->getFallbackProfile(
@@ -539,7 +570,103 @@ Return ONLY valid JSON.
     }
 
     /**
-     * Fallback profile.
+     * Resolve the best matching theme key for the student's interests.
+     */
+    protected function resolvePreferredThemeKey(array $interests, bool $hasChess): string
+    {
+        if ($hasChess) {
+            return 'chess';
+        }
+
+        $themeService = app(StudentThemeService::class);
+        foreach ($interests as $interest) {
+            if (! is_string($interest) || trim($interest) === '') {
+                continue;
+            }
+            $resolved = $themeService->resolveThemeKey($interest);
+            if ($resolved !== 'general') {
+                return $resolved;
+            }
+        }
+
+        return 'general';
+    }
+
+    /**
+     * Normalize Gemini's generated profile so visual_theme, colors, and copy
+     * always align cleanly with the student's interests and readable contrast.
+     */
+    protected function normalizeProfileResult(
+        array $result,
+        array $interests,
+        string $learningGoal,
+        string $experienceLevel,
+        bool $hasChess
+    ): array {
+        $themeService = app(StudentThemeService::class);
+        $fallback = $this->getFallbackProfile($interests, $learningGoal, $experienceLevel, $hasChess);
+
+        $rawTheme = is_string($result['visual_theme'] ?? null) ? $result['visual_theme'] : '';
+        $resolvedAiTheme = $themeService->resolveThemeKey($rawTheme);
+
+        if ($hasChess) {
+            $themeKey = 'chess';
+        } else {
+            $interestThemes = collect($interests)
+                ->filter(fn ($i) => is_string($i) && trim($i) !== '')
+                ->map(fn ($i) => $themeService->resolveThemeKey($i))
+                ->filter(fn ($k) => $k !== 'general')
+                ->unique()
+                ->values();
+
+            $themeKey = ($resolvedAiTheme !== 'general' && $interestThemes->contains($resolvedAiTheme))
+                ? $resolvedAiTheme
+                : ($interestThemes->first() ?? $resolvedAiTheme);
+        }
+
+        $themeConfig = config("learning_themes.{$themeKey}", config('learning_themes.general', []));
+        $surfaceColor = $themeConfig['surface'] ?? '#FFFFFF';
+        $colorMode = $themeConfig['color_mode'] ?? 'light';
+
+        $pickSafeColor = function (?string $candidate, string $defaultKey) use ($themeConfig, $surfaceColor): string {
+            $default = $themeConfig[$defaultKey] ?? '#6C5CE7';
+            if (! is_string($candidate) || preg_match('/\A#[0-9a-fA-F]{6}\z/', trim($candidate)) !== 1) {
+                return $default;
+            }
+
+            $candidate = strtoupper(trim($candidate));
+            $contrast = StudentThemeService::contrastRatio($candidate, $surfaceColor);
+
+            return ($contrast !== null && $contrast >= 3.0) ? $candidate : $default;
+        };
+
+        $normalized = array_merge($fallback, $result);
+        $normalized['visual_theme'] = $themeKey;
+        $normalized['color_mode'] = $colorMode;
+        $normalized['primary_color'] = $pickSafeColor($result['primary_color'] ?? null, 'primary');
+        $normalized['secondary_color'] = $pickSafeColor($result['secondary_color'] ?? null, 'secondary');
+        $normalized['accent_color'] = $pickSafeColor($result['accent_color'] ?? null, 'accent');
+
+        $icon = is_string($result['theme_icon'] ?? null) ? trim($result['theme_icon']) : '';
+        $normalized['theme_icon'] = ($icon === '' || ($themeKey !== 'general' && in_array($icon, ['✦', '★', '✨', '⭐'], true)))
+            ? ($themeConfig['icon'] ?? $fallback['theme_icon'])
+            : $icon;
+
+        foreach (['dashboard_title', 'tagline', 'welcome_message', 'rank_title', 'motto', 'daily_quest'] as $field) {
+            if (! is_string($normalized[$field] ?? null) || trim($normalized[$field]) === '') {
+                $normalized[$field] = $fallback[$field];
+            }
+        }
+
+        if (! is_array($normalized['recommended_topics'] ?? null) || empty($normalized['recommended_topics'])) {
+            $normalized['recommended_topics'] = $fallback['recommended_topics'];
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Fallback profile tailored to the student's strongest interest theme.
      */
     protected function getFallbackProfile(
         array $interests,
@@ -547,48 +674,49 @@ Return ONLY valid JSON.
         string $experienceLevel,
         bool $hasChess
     ): array {
+        $themeKey = $this->resolvePreferredThemeKey($interests, $hasChess);
+        $themeConfig = config("learning_themes.{$themeKey}", config('learning_themes.general', []));
 
-        if ($hasChess) {
+        $topicDefaults = [
+            'chess' => ['Chess Tactics & Combinations', 'Strategic Planning & Board Vision', 'Classic Endgame Mastery'],
+            'coding' => ['Algorithmic Problem Solving', 'Clean Functions & Loops', 'Interactive Debugging'],
+            'technology' => ['Modern Computing Systems', 'Digital Safety & Networking', 'Emerging Tech & AI'],
+            'music' => ['Rhythm & Time Signatures', 'Scales, Intervals & Harmony', 'Ear Training & Composition'],
+            'sports' => ['Game Rules & Strategy', 'Teamwork & Athletic Skills', 'Sports History & Fair Play'],
+            'science' => ['Scientific Method & Inquiry', 'Physics & Energy Explorations', 'Biology & Living Systems'],
+            'mathematics' => ['Mental Arithmetic Speed', 'Patterns, Fractions & Ratios', 'Geometry & Algebraic Thinking'],
+            'creative' => ['Color Theory & Harmony', 'Composition & Visual Balance', 'Creative Sketching & Design'],
+            'reading' => ['Active Reading Comprehension', 'Story Structure & Themes', 'Vocabulary & Inference'],
+            'puzzles' => ['Pattern Recognition & Sequences', 'Deductive Logic Puzzles', 'Lateral Thinking Challenges'],
+            'general_knowledge' => ['World Geography & Landmarks', 'Great Inventions & Science Facts', 'Global Culture & History'],
+            'environment' => ['Recycling & Waste Sorting', 'Ecosystems & Biodiversity', 'Water & Energy Conservation'],
+            'business' => ['Smart Decision Making', 'Entrepreneurship Basics', 'Team Leadership & Strategy'],
+            'gaming' => ['Game Logic & Strategy', 'Pattern & Reflex Mastery', 'Quest Design Thinking'],
+            'history' => ['Ancient Civilizations', 'Turning Points in History', 'Primary Sources & Timelines'],
+            'geography' => ['Continents, Oceans & Maps', 'Climates & Natural Landmarks', 'World Capitals & Cultures'],
+            'psychology' => ['Growth Mindset & Focus', 'Memory & Learning Habits', 'Emotion & Decision Awareness'],
+            'self_improvement' => ['Daily Habit Building', 'Deep Focus Techniques', 'Goal Setting & Reflection'],
+        ];
 
-            return [
-                'visual_theme' => 'chess',
-                'theme_icon' => '♞',
-                'dashboard_title' => 'The Grandmaster Arena',
-                'tagline' => 'Outthink. Outplay. Level Up.',
-                'welcome_message' => 'Welcome to the Grandmaster Arena! Plan your strategy, anticipate challenges, and make your winning move.',
-                'rank_title' => 'Knight Tactician',
-                'motto' => 'Every move counts in the game of knowledge.',
-                'primary_color' => '#0a0a0c',
-                'secondary_color' => '#ffffff',
-                'accent_color' => '#94a3b8',
-                'color_mode' => 'dark',
-                'learning_style' => 'Analytical',
-                'difficulty' => $experienceLevel,
-                'daily_quest' => "Analyze today's opening move and solve 3 tactical puzzles",
-                'recommended_topics' => [
-                    'Chess Tactics & Combinations',
-                    'Strategic Planning & Board Vision',
-                    'Classic Endgame Mastery',
-                ],
-            ];
-        }
+        $recommendedTopics = $topicDefaults[$themeKey]
+            ?? (! empty($interests) ? array_values($interests) : ['Core Learning Skills', 'Daily Curiosity Quests', 'Problem Solving Practice']);
 
         return [
-            'visual_theme' => 'general',
-            'theme_icon' => '✦',
-            'dashboard_title' => 'Personalized Learning Realm',
-            'tagline' => 'Learn. Play. Challenge. Earn.',
-            'welcome_message' => 'Welcome to your personalized gamified learning world!',
-            'rank_title' => 'Curious Explorer',
-            'motto' => 'Level up your knowledge one quest at a time.',
-            'primary_color' => '#172554',
-            'secondary_color' => '#22c55e',
-            'accent_color' => '#38bdf8',
-            'color_mode' => 'dark',
-            'learning_style' => 'Interactive',
+            'visual_theme' => $themeKey,
+            'theme_icon' => $themeConfig['icon'] ?? '✦',
+            'dashboard_title' => $themeConfig['title'] ?? 'Personalized Learning Realm',
+            'tagline' => $themeConfig['subtitle'] ?? 'Learn. Play. Challenge. Earn.',
+            'welcome_message' => $themeConfig['welcome_message'] ?? 'Welcome to your personalized gamified learning world!',
+            'rank_title' => $themeConfig['gamified_rank'] ?? 'Curious Explorer',
+            'motto' => $themeConfig['gamified_motto'] ?? 'Level up your knowledge one quest at a time.',
+            'primary_color' => $themeConfig['primary'] ?? '#4C3BCE',
+            'secondary_color' => $themeConfig['secondary'] ?? '#5B47E0',
+            'accent_color' => $themeConfig['accent'] ?? '#008B8B',
+            'color_mode' => $themeConfig['color_mode'] ?? 'light',
+            'learning_style' => $hasChess ? 'Analytical' : 'Interactive',
             'difficulty' => $experienceLevel,
-            'daily_quest' => 'Complete your daily learning warmup challenge',
-            'recommended_topics' => $interests,
+            'daily_quest' => $themeConfig['daily_quest'] ?? 'Complete your daily learning warmup challenge',
+            'recommended_topics' => $recommendedTopics,
         ];
     }
 

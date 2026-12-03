@@ -9,7 +9,7 @@
         content="width=device-width, initial-scale=1.0">
 
     <title>
-        {{ $aiProfile['dashboard_title'] ?? 'Student Dashboard' }}
+        {{ $dashboardTitle ?? ($aiProfile['dashboard_title'] ?? 'Student Dashboard') }}
         | EcoQuest
     </title>
 
@@ -43,6 +43,9 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cinzel:wght@600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap"
         rel="stylesheet">
+    @if(!empty($themeConfig['font_url']))
+    <link href="{{ $themeConfig['font_url'] }}" rel="stylesheet">
+    @endif
 
 
     {{-- =====================================================
@@ -51,71 +54,41 @@
 
     @php
 
-    /*
-    |--------------------------------------------------------------------------
-    | SAFE AI PROFILE
-    |--------------------------------------------------------------------------
-    */
+    $themeService = app(\App\Services\StudentThemeService::class);
+    $aiProfile = is_array($aiProfile ?? null) ? $aiProfile : [];
+    $themeConfig = is_array($themeConfig ?? null) ? $themeConfig : [];
 
-    $aiProfile = is_array($aiProfile ?? null)
-    ? $aiProfile
-    : [];
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | SAFE THEME CONFIG
-    |--------------------------------------------------------------------------
-    */
-
-    $themeConfig = is_array($themeConfig ?? null)
-    ? $themeConfig
-    : [];
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | THEME KEY
-    |--------------------------------------------------------------------------
-    */
-
-    $theme = strtolower(
-    trim($themeKey ?? 'general')
-    );
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | CHESS CHECK
-    |--------------------------------------------------------------------------
-    */
+    $theme = strtolower(trim($themeKey ?? 'general'));
+    $rawGeneratedTheme = strtolower(trim((string) ($aiProfile['visual_theme'] ?? '')));
+    $generatedTheme = $rawGeneratedTheme !== '' ? $themeService->resolveThemeKey($rawGeneratedTheme) : '';
+    $profileMatchesTheme = isset($profileMatchesTheme)
+        ? (bool) $profileMatchesTheme
+        : ($generatedTheme !== '' && $generatedTheme === $theme);
 
     $isChess = ($theme === 'chess');
+    $isDarkMode = ($themeConfig['color_mode'] ?? ($isChess ? 'dark' : 'dark')) === 'dark';
 
+    $aiThemeColor = function (string $key) use ($profileMatchesTheme, $aiProfile): ?string {
+        $color = $profileMatchesTheme ? ($aiProfile[$key] ?? null) : null;
 
-    /*
-    |--------------------------------------------------------------------------
-    | THEME COLORS
-    |
-    | IMPORTANT:
-    |
-    | First use learning_themes.php
-    | Then AI profile
-    | Then fallback.
-    |--------------------------------------------------------------------------
-    */
-
+        return is_string($color) && preg_match('/\A#[0-9a-fA-F]{6}\z/', $color) === 1
+            ? $color
+            : null;
+    };
 
     $primaryColor =
-        $themeConfig['primary']
+        $aiThemeColor('primary_color')
+        ?? $themeConfig['primary']
         ?? ($isChess ? '#0A0A0C' : '#0F172A');
 
     $secondaryColor =
-        $themeConfig['secondary']
+        $aiThemeColor('secondary_color')
+        ?? $themeConfig['secondary']
         ?? ($isChess ? '#FFFFFF' : '#38BDF8');
 
     $accentColor =
-        $themeConfig['accent']
+        $aiThemeColor('accent_color')
+        ?? $themeConfig['accent']
         ?? $secondaryColor;
 
     $backgroundColor =
@@ -146,148 +119,98 @@
         $themeConfig['glow']
         ?? 'rgba(56,189,248,0.25)';
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | ICON
-    |--------------------------------------------------------------------------
-    */
+    $onPrimary = \App\Services\StudentThemeService::contrastTextColor($primaryColor, '#FFFFFF');
+    $onSecondary = \App\Services\StudentThemeService::contrastTextColor($secondaryColor, $isChess ? '#0A0A0C' : '#FFFFFF');
+    $onGradient = $isChess ? '#0A0A0C' : $onSecondary;
+    $cardShadow = $isDarkMode ? '0 10px 30px rgba(0, 0, 0, .28)' : '0 10px 26px rgba(15, 23, 42, .07)';
 
     $generatedThemeIcons = [
-    'music' => ['🎼', '🎹', '🎸', '🎤', '🎧', '♫'],
-    'creative' => ['🎨', '🖌️', '🖍️', '✏️', '🖼️'],
+        'music' => ['🎼', '🎹', '🎸', '🎤', '🎧', '♫'],
+        'creative' => ['🎨', '🖌️', '🖍️', '✏️', '🖼️'],
     ];
-    $generatedTheme = strtolower(trim((string) ($aiProfile['visual_theme'] ?? '')));
-    $generatedThemeIcon = $aiProfile['theme_icon'] ?? null;
+    $generatedThemeIcon = is_string($aiProfile['theme_icon'] ?? null)
+        ? trim($aiProfile['theme_icon'])
+        : null;
 
-    if (
-    $generatedTheme === $theme &&
-    is_string($generatedThemeIcon) &&
-    in_array($generatedThemeIcon, $generatedThemeIcons[$theme] ?? [], true)
-    ) {
-    $themeIcon = $generatedThemeIcon;
+    if ($profileMatchesTheme && is_string($generatedThemeIcon) && $generatedThemeIcon !== '') {
+        if (isset($generatedThemeIcons[$theme])) {
+            $themeIcon = in_array($generatedThemeIcon, $generatedThemeIcons[$theme], true)
+                ? $generatedThemeIcon
+                : ($themeConfig['icon'] ?? '✦');
+        } elseif ($theme !== 'general' && in_array($generatedThemeIcon, ['✦', '★', '✨', '⭐'], true)) {
+            $themeIcon = $themeConfig['icon'] ?? '✦';
+        } else {
+            $themeIcon = $generatedThemeIcon;
+        }
     } else {
-    $themeIcon = $themeConfig['icon']
-    ?? ($isChess ? '♞' : '✦');
+        $themeIcon = $themeConfig['icon'] ?? ($isChess ? '♞' : '✦');
     }
 
-    $profileMatchesTheme = $generatedTheme === $theme;
-
-    /*
-    |--------------------------------------------------------------------------
-    | FONT
-    |--------------------------------------------------------------------------
-    */
-
     $fontDisplay =
-    $themeConfig['font_display']
-    ?? $aiProfile['font_display']
-    ?? ($isChess ? 'Cinzel' : 'Plus Jakarta Sans');
+        $themeConfig['font_display']
+        ?? $aiProfile['font_display']
+        ?? ($isChess ? 'Cinzel' : 'Plus Jakarta Sans');
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | AI CONTENT
-    |--------------------------------------------------------------------------
-    */
+    $decorations = $themeConfig['decorations'] ?? ['✦', '★', '◆'];
+    $motionStyle = $themeConfig['motion'] ?? 'float';
 
     $rankTitle =
-    ($profileMatchesTheme ? ($aiProfile['rank_title'] ?? null) : null)
-    ?? $themeConfig['gamified_rank']
-    ?? 'Explorer';
-
+        ($profileMatchesTheme && is_string($aiProfile['rank_title'] ?? null) && trim($aiProfile['rank_title']) !== '' ? trim($aiProfile['rank_title']) : null)
+        ?? $themeConfig['gamified_rank']
+        ?? 'Explorer';
 
     $dashboardTitle =
-    ($profileMatchesTheme ? ($aiProfile['dashboard_title'] ?? null) : null)
-    ?? $themeConfig['title']
-    ?? 'Learning Arena';
-
+        ($profileMatchesTheme && is_string($aiProfile['dashboard_title'] ?? null) && trim($aiProfile['dashboard_title']) !== '' ? trim($aiProfile['dashboard_title']) : null)
+        ?? $themeConfig['title']
+        ?? 'Learning Arena';
 
     $tagline =
-    ($profileMatchesTheme ? ($aiProfile['tagline'] ?? null) : null)
-    ?? $themeConfig['subtitle']
-    ?? 'Your personalized learning world';
-
+        ($profileMatchesTheme && is_string($aiProfile['tagline'] ?? null) && trim($aiProfile['tagline']) !== '' ? trim($aiProfile['tagline']) : null)
+        ?? $themeConfig['subtitle']
+        ?? 'Your personalized learning world';
 
     $motto =
-    ($profileMatchesTheme ? ($aiProfile['motto'] ?? null) : null)
-    ?? $themeConfig['gamified_motto']
-    ?? 'Every step forward makes you stronger.';
-
+        ($profileMatchesTheme && is_string($aiProfile['motto'] ?? null) && trim($aiProfile['motto']) !== '' ? trim($aiProfile['motto']) : null)
+        ?? $themeConfig['gamified_motto']
+        ?? 'Every step forward makes you stronger.';
 
     $welcomeMessage =
-    ($profileMatchesTheme ? ($aiProfile['welcome_message'] ?? null) : null)
-    ?? $themeConfig['welcome_message']
-    ?? 'Welcome to your personalized learning world!';
-
+        ($profileMatchesTheme && is_string($aiProfile['welcome_message'] ?? null) && trim($aiProfile['welcome_message']) !== '' ? trim($aiProfile['welcome_message']) : null)
+        ?? $themeConfig['welcome_message']
+        ?? 'Welcome to your personalized learning world!';
 
     $dailyQuest =
-    ($profileMatchesTheme ? ($aiProfile['daily_quest'] ?? null) : null)
-    ?? $themeConfig['daily_quest']
-    ?? "Complete today's learning challenge";
+        ($profileMatchesTheme && is_string($aiProfile['daily_quest'] ?? null) && trim($aiProfile['daily_quest']) !== '' ? trim($aiProfile['daily_quest']) : null)
+        ?? $themeConfig['daily_quest']
+        ?? "Complete today's learning challenge";
 
-
-    $recommendedTopics =
-    $aiProfile['recommended_topics']
-    ?? [];
-
+    $recommendedTopics = $aiProfile['recommended_topics'] ?? [];
     $recommendedTopics = is_array($recommendedTopics)
-    ? array_values(array_filter(
-    $recommendedTopics,
-    fn ($topic) => is_string($topic) && trim($topic) !== ''
-    ))
-    : [];
+        ? array_values(array_filter(
+            $recommendedTopics,
+            fn ($topic) => is_string($topic) && trim($topic) !== ''
+        ))
+        : [];
 
+    $learningStyle = $aiProfile['learning_style'] ?? 'Interactive';
+    $difficulty = $aiProfile['difficulty'] ?? ($preference->experience_level ?? 'beginner');
 
-    $learningStyle =
-    $aiProfile['learning_style']
-    ?? 'Interactive';
+    $userXp = $progress->total_xp ?? 0;
+    $userLevel = $progress->level ?? 1;
+    $completedTasks = $progress->completed_tasks ?? 0;
 
+    $labels = array_merge([
+        'level_prefix' => 'Level',
+        'quest_title' => 'Daily Mission',
+        'mission_title' => 'Learning Quests',
+        'challenge_title' => 'Challenges',
+        'exp_label' => 'Total XP',
+    ], is_array($themeConfig['gamified_labels'] ?? null) ? $themeConfig['gamified_labels'] : []);
 
-    $difficulty =
-    $aiProfile['difficulty']
-    ?? ($preference->experience_level ?? 'beginner');
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | XP
-    |--------------------------------------------------------------------------
-    */
-
-    $userXp =
-    $progress->total_xp ?? 0;
-
-
-    $userLevel =
-    $progress->level ?? 1;
-
-
-    $completedTasks =
-    $progress->completed_tasks ?? 0;
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | LABELS
-    |--------------------------------------------------------------------------
-    */
-
-    $labels =
-    $themeConfig['gamified_labels']
-    ?? [
-
-    'level_prefix' => 'Level',
-
-    'quest_title' => 'Daily Mission',
-
-    'mission_title' => 'Learning Quests',
-
-    'challenge_title' => 'Challenges',
-
-    'exp_label' => 'Total XP',
-
-    ];
+    $pathRanks = is_array($themeConfig['path_ranks'] ?? null) ? $themeConfig['path_ranks'] : [];
+    $activePathIndex = ! empty($pathRanks)
+        ? min(count($pathRanks) - 1, max(1, (int) floor(($userLevel - 1) / 2) + 1))
+        : 0;
 
     @endphp
 
@@ -299,101 +222,22 @@
 
     <style>
         :root {
-
-            /* IMPORTANT:
-               These MUST be normal Blade expressions.
-            */
-
-            --primary: {
-                    {
-                    $primaryColor
-                }
-            }
-
-            ;
-
-            --secondary: {
-                    {
-                    $secondaryColor
-                }
-            }
-
-            ;
-
-            --accent: {
-                    {
-                    $accentColor
-                }
-            }
-
-            ;
-
-            --page-bg: {
-                    {
-                    $backgroundColor
-                }
-            }
-
-            ;
-
-            --surface: {
-                    {
-                    $surfaceColor
-                }
-            }
-
-            ;
-
-            --surface-alt: {
-                    {
-                    $surfaceAlt
-                }
-            }
-
-            ;
-
-            --border: {
-                    {
-                    $borderColor
-                }
-            }
-
-            ;
-
-            --text-main: {
-                    {
-                    $textColor
-                }
-            }
-
-            ;
-
-            --text-muted: {
-                    {
-                    $mutedColor
-                }
-            }
-
-            ;
-
-            --glow: {
-                    {
-                    $glowColor
-                }
-            }
-
-            ;
-
-
-            --font-display: '{{ $fontDisplay }}',
-            serif,
-            sans-serif;
-
-
-            --font-body: 'Plus Jakarta Sans',
-            system-ui,
-            sans-serif;
-
+            --primary: {{ $primaryColor }};
+            --secondary: {{ $secondaryColor }};
+            --accent: {{ $accentColor }};
+            --page-bg: {{ $backgroundColor }};
+            --surface: {{ $surfaceColor }};
+            --surface-alt: {{ $surfaceAlt }};
+            --border: {{ $borderColor }};
+            --text-main: {{ $textColor }};
+            --text-muted: {{ $mutedColor }};
+            --glow: {{ $glowColor }};
+            --on-primary: {{ $onPrimary }};
+            --on-secondary: {{ $onSecondary }};
+            --on-gradient: {{ $onGradient }};
+            --card-shadow: {{ $cardShadow }};
+            --font-display: '{{ $fontDisplay }}', 'Plus Jakarta Sans', system-ui, sans-serif;
+            --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
         }
 
 
@@ -443,12 +287,24 @@
 
         body.student-theme-chess::before {
             background-image:
-                linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-                linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%),
-                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%);
+                linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+                linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%),
+                linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%);
             background-size: 56px 56px;
             background-position: 0 0, 0 28px, 28px -28px, -28px 0px;
+        }
+
+        body.student-theme-coding::before {
+            background-image:
+                repeating-linear-gradient(to bottom,
+                    transparent 0,
+                    transparent 22px,
+                    rgba(52, 211, 153, 0.05) 23px,
+                    transparent 24px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                radial-gradient(circle, rgba(52, 211, 153, 0.14) 1px, transparent 1px);
+            background-size: 100% 100%, 44px 44px, 44px 44px;
         }
 
         body.student-theme-music::before,
@@ -472,7 +328,7 @@
         }
 
         body.student-theme-science::before {
-            background-image: radial-gradient(circle at 50% 50%, rgba(52, 152, 219, 0.09) 0, transparent 60%), radial-gradient(circle, rgba(22, 160, 133, 0.09) 1px, transparent 1px), linear-gradient(rgba(52, 152, 219, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(52, 152, 219, 0.045) 1px, transparent 1px);
+            background-image: radial-gradient(circle at 50% 50%, rgba(13, 148, 136, 0.08) 0, transparent 60%), radial-gradient(circle, rgba(13, 148, 136, 0.11) 1px, transparent 1px), linear-gradient(rgba(2, 132, 199, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(2, 132, 199, 0.045) 1px, transparent 1px);
             background-size: 100% 100%, 28px 28px, 28px 28px, 28px 28px;
         }
 
@@ -482,18 +338,43 @@
         }
 
         body.student-theme-sports::before {
-            background-image: repeating-linear-gradient(-55deg, transparent, transparent 28px, rgba(255, 87, 34, 0.07) 28px, rgba(255, 87, 34, 0.07) 29px), repeating-linear-gradient(35deg, transparent, transparent 50px, rgba(30, 136, 229, 0.05) 50px, rgba(30, 136, 229, 0.05) 51px);
+            background-image: repeating-linear-gradient(-55deg, transparent, transparent 28px, rgba(255, 109, 56, 0.07) 28px, rgba(255, 109, 56, 0.07) 29px), repeating-linear-gradient(35deg, transparent, transparent 50px, rgba(56, 189, 248, 0.05) 50px, rgba(56, 189, 248, 0.05) 51px);
         }
 
         body.student-theme-creative::before,
         body.theme-creative::before,
         body.student-theme-art::before {
-            background-image: repeating-linear-gradient(-45deg, transparent, transparent 22px, rgba(232, 67, 147, 0.06) 22px, rgba(232, 67, 147, 0.06) 23px), radial-gradient(circle at 20% 30%, rgba(255, 196, 74, 0.12), transparent 35%), radial-gradient(circle at 80% 70%, rgba(108, 92, 231, 0.10), transparent 30%), radial-gradient(circle at 60% 15%, rgba(232, 67, 147, 0.09), transparent 22%);
+            background-image: repeating-linear-gradient(-45deg, transparent, transparent 22px, rgba(216, 27, 96, 0.055) 22px, rgba(216, 27, 96, 0.055) 23px), radial-gradient(circle at 20% 30%, rgba(255, 196, 74, 0.12), transparent 35%), radial-gradient(circle at 80% 70%, rgba(108, 92, 231, 0.10), transparent 30%), radial-gradient(circle at 60% 15%, rgba(216, 27, 96, 0.08), transparent 22%);
         }
 
         body.student-theme-reading::before {
-            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(161, 136, 127, 0.13) 28px, transparent 29px), linear-gradient(90deg, rgba(121, 85, 72, 0.07) 1px, transparent 1px);
-            background-size: 100% 100%, 60px 100%;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(109, 76, 65, 0.11) 28px, transparent 29px), linear-gradient(90deg, rgba(109, 76, 65, 0.08) 1px, transparent 1px);
+            background-size: 100% 100%, 64px 100%;
+        }
+
+        body.student-theme-puzzles::before {
+            background-image:
+                linear-gradient(30deg, rgba(109, 40, 217, 0.055) 12%, transparent 12.5%, transparent 87%, rgba(109, 40, 217, 0.055) 87.5%),
+                linear-gradient(150deg, rgba(109, 40, 217, 0.055) 12%, transparent 12.5%, transparent 87%, rgba(109, 40, 217, 0.055) 87.5%),
+                linear-gradient(60deg, rgba(217, 119, 6, 0.05) 25%, transparent 25.5%, transparent 75%, rgba(217, 119, 6, 0.05) 75%);
+            background-size: 48px 84px;
+            background-position: 0 0, 0 0, 24px 42px;
+        }
+
+        body.student-theme-general_knowledge::before {
+            background-image:
+                radial-gradient(circle at 82% 18%, rgba(2, 132, 199, 0.09) 0, transparent 42%),
+                linear-gradient(rgba(2, 132, 199, 0.065) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(13, 148, 136, 0.065) 1px, transparent 1px);
+            background-size: 100% 100%, 68px 68px, 68px 68px;
+        }
+
+        body.student-theme-business::before {
+            background-image:
+                repeating-linear-gradient(-45deg, transparent, transparent 36px, rgba(21, 101, 192, 0.05) 36px, rgba(21, 101, 192, 0.05) 37px),
+                linear-gradient(rgba(21, 101, 192, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(21, 101, 192, 0.035) 1px, transparent 1px);
+            background-size: 100% 100%, 48px 48px, 48px 48px;
         }
 
         body.student-theme-gaming::before {
@@ -503,32 +384,76 @@
         }
 
         body.student-theme-environment::before {
-            background-image: radial-gradient(ellipse at 15% 50%, rgba(76, 175, 80, 0.11) 0, transparent 45%), radial-gradient(ellipse at 85% 20%, rgba(27, 94, 32, 0.09) 0, transparent 40%), radial-gradient(ellipse at 55% 85%, rgba(139, 195, 74, 0.10) 0, transparent 38%), radial-gradient(circle, rgba(76, 175, 80, 0.07) 1px, transparent 1px);
+            background-image: radial-gradient(ellipse at 15% 50%, rgba(46, 125, 50, 0.10) 0, transparent 45%), radial-gradient(ellipse at 85% 20%, rgba(27, 94, 32, 0.08) 0, transparent 40%), radial-gradient(ellipse at 55% 85%, rgba(85, 139, 47, 0.09) 0, transparent 38%), radial-gradient(circle, rgba(46, 125, 50, 0.08) 1px, transparent 1px);
             background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px;
         }
 
         body.student-theme-history::before {
-            background-image: repeating-linear-gradient(0deg, transparent, transparent 34px, rgba(109, 76, 65, 0.08) 35px, transparent 36px), repeating-linear-gradient(90deg, transparent, transparent 54px, rgba(109, 76, 65, 0.055) 55px, transparent 56px), repeating-linear-gradient(-30deg, transparent, transparent 60px, rgba(161, 136, 127, 0.04) 61px, transparent 62px);
+            background-image: repeating-linear-gradient(0deg, transparent, transparent 34px, rgba(109, 76, 65, 0.08) 35px, transparent 36px), repeating-linear-gradient(90deg, transparent, transparent 54px, rgba(109, 76, 65, 0.055) 55px, transparent 56px), repeating-linear-gradient(-30deg, transparent, transparent 60px, rgba(141, 110, 99, 0.04) 61px, transparent 62px);
         }
 
         body.student-theme-geography::before {
-            background-image: linear-gradient(rgba(21, 101, 192, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(21, 101, 192, 0.09) 1px, transparent 1px), radial-gradient(circle at 50% 50%, rgba(41, 182, 246, 0.06) 0, transparent 70%);
+            background-image: linear-gradient(rgba(21, 101, 192, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(21, 101, 192, 0.09) 1px, transparent 1px), radial-gradient(circle at 50% 50%, rgba(0, 131, 143, 0.06) 0, transparent 70%);
             background-size: 60px 60px, 60px 60px, 100% 100%;
         }
 
         body.student-theme-psychology::before {
-            background-image: radial-gradient(ellipse at 30% 40%, rgba(106, 27, 154, 0.10) 0, transparent 55%), radial-gradient(ellipse at 70% 65%, rgba(171, 71, 188, 0.09) 0, transparent 48%), radial-gradient(circle, rgba(171, 71, 188, 0.07) 1px, transparent 1px), radial-gradient(circle, rgba(206, 147, 216, 0.05) 1px, transparent 1px);
+            background-image: radial-gradient(ellipse at 30% 40%, rgba(106, 27, 154, 0.09) 0, transparent 55%), radial-gradient(ellipse at 70% 65%, rgba(142, 36, 170, 0.08) 0, transparent 48%), radial-gradient(circle, rgba(106, 27, 154, 0.08) 1px, transparent 1px), radial-gradient(circle, rgba(142, 36, 170, 0.06) 1px, transparent 1px);
             background-size: 100% 100%, 100% 100%, 44px 44px, 22px 22px;
             background-position: 0 0, 0 0, 0 0, 11px 11px;
         }
 
         body.student-theme-self_improvement::before {
-            background-image: repeating-linear-gradient(60deg, transparent, transparent 24px, rgba(230, 81, 0, 0.07) 24px, rgba(230, 81, 0, 0.07) 25px), repeating-linear-gradient(-30deg, transparent, transparent 48px, rgba(255, 138, 101, 0.05) 48px, rgba(255, 138, 101, 0.05) 49px);
+            background-image: repeating-linear-gradient(60deg, transparent, transparent 24px, rgba(216, 67, 21, 0.07) 24px, rgba(216, 67, 21, 0.07) 25px), repeating-linear-gradient(-30deg, transparent, transparent 48px, rgba(239, 108, 0, 0.05) 48px, rgba(239, 108, 0, 0.05) 49px);
         }
 
         body.student-theme-general::before {
-            background-image: radial-gradient(circle, rgba(108, 92, 231, 0.10) 1px, transparent 1px), radial-gradient(circle at 30% 60%, rgba(0, 206, 201, 0.08) 0, transparent 50%), radial-gradient(circle at 75% 25%, rgba(108, 92, 231, 0.07) 0, transparent 45%);
+            background-image: radial-gradient(circle, rgba(91, 71, 224, 0.10) 1px, transparent 1px), radial-gradient(circle at 30% 60%, rgba(0, 139, 139, 0.07) 0, transparent 50%), radial-gradient(circle at 75% 25%, rgba(91, 71, 224, 0.07) 0, transparent 45%);
             background-size: 36px 36px, 100% 100%, 100% 100%;
+        }
+
+        /* ── Ambient floating theme symbols ──────────────────────────── */
+        .theme-ambient-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .theme-ambient-symbol {
+            position: absolute;
+            color: var(--secondary);
+            opacity: {{ $isDarkMode ? '0.07' : '0.09' }};
+            font-size: clamp(1.8rem, 3vw, 2.7rem);
+            user-select: none;
+            animation: themeMotion-{{ $motionStyle }} 9s ease-in-out infinite;
+        }
+
+        .theme-ambient-symbol:nth-child(1) { top: 11%; right: 6%; animation-delay: 0s; }
+        .theme-ambient-symbol:nth-child(2) { top: 42%; right: 3%; animation-delay: 2s; font-size: 2rem; }
+        .theme-ambient-symbol:nth-child(3) { bottom: 14%; right: 9%; animation-delay: 4s; }
+        .theme-ambient-symbol:nth-child(4) { bottom: 24%; left: 290px; animation-delay: 1.5s; font-size: 1.7rem; }
+
+        @keyframes themeMotion-float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(6deg); }
+        }
+        @keyframes themeMotion-pulse {
+            0%, 100% { transform: scale(1); opacity: {{ $isDarkMode ? '0.06' : '0.08' }}; }
+            50% { transform: scale(1.12); opacity: {{ $isDarkMode ? '0.11' : '0.13' }}; }
+        }
+        @keyframes themeMotion-drift {
+            0%, 100% { transform: translate(0px, 0px); }
+            50% { transform: translate(12px, -10px); }
+        }
+        @keyframes themeMotion-flicker {
+            0%, 100% { opacity: {{ $isDarkMode ? '0.06' : '0.08' }}; }
+            50% { opacity: {{ $isDarkMode ? '0.11' : '0.12' }}; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .theme-ambient-symbol { animation: none; }
         }
 
         body.theme-creative {
@@ -564,11 +489,173 @@
                 linear-gradient(120deg, #fff 0%, #f8f1fc 55%, #f2f7ff 100%);
         }
 
+        /* ── Custom hero theme emblems ──────────────────────────────── */
         .theme-artwork {
             position: relative;
-            width: 190px;
-            height: 126px;
-            margin: 12px auto 0;
+            width: 210px;
+            height: 118px;
+            margin: 10px auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chess-crest {
+            display: grid;
+            grid-template-columns: repeat(4, 24px);
+            grid-template-rows: repeat(4, 24px);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            box-shadow: 0 10px 28px var(--glow);
+        }
+        .chess-crest span:nth-child(odd) { background: rgba(255, 255, 255, 0.14); }
+        .chess-crest span:nth-child(even) { background: rgba(255, 255, 255, 0.03); }
+        .chess-crest span:nth-child(5),
+        .chess-crest span:nth-child(7),
+        .chess-crest span:nth-child(14),
+        .chess-crest span:nth-child(16) { background: rgba(255, 255, 255, 0.14); }
+        .chess-crest span:nth-child(6),
+        .chess-crest span:nth-child(8),
+        .chess-crest span:nth-child(13),
+        .chess-crest span:nth-child(15) { background: rgba(255, 255, 255, 0.03); }
+
+        .code-terminal-card {
+            width: 196px;
+            padding: 10px 12px;
+            border-radius: 13px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 26px var(--glow);
+            text-align: left;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+        .code-terminal-dots {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 6px;
+        }
+        .code-terminal-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--secondary);
+            opacity: 0.75;
+        }
+        .code-terminal-dots span:nth-child(2) { background: var(--accent); }
+        .code-terminal-dots span:nth-child(3) { opacity: 0.35; }
+
+        .theme-orbital-emblem {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            border: 1.5px dashed var(--secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle, var(--surface-alt), transparent 72%);
+            box-shadow: 0 0 26px var(--glow);
+        }
+        .theme-orbital-emblem::before {
+            content: '';
+            position: absolute;
+            inset: 10px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+        }
+        .theme-orbital-emblem span {
+            font-size: 1.35rem;
+            color: var(--secondary);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            font-family: var(--font-display);
+        }
+
+        .math-grid-card {
+            width: 186px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background-color: var(--surface);
+            background-image: linear-gradient(rgba(57, 73, 171, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(57, 73, 171, 0.09) 1px, transparent 1px);
+            background-size: 16px 16px;
+            box-shadow: var(--card-shadow);
+            font-family: var(--font-display);
+            color: var(--secondary);
+            font-weight: 800;
+            font-size: 1rem;
+            letter-spacing: 0.12em;
+        }
+
+        .sports-crest {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 8px;
+            height: 86px;
+            padding: 12px 18px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            box-shadow: 0 8px 24px var(--glow);
+        }
+        .sports-crest span {
+            width: 18px;
+            border-radius: 6px 6px 2px 2px;
+            background: linear-gradient(180deg, var(--secondary), var(--primary));
+        }
+        .sports-crest span:nth-child(1) { height: 30px; opacity: 0.6; }
+        .sports-crest span:nth-child(2) { height: 56px; }
+        .sports-crest span:nth-child(3) { height: 40px; background: var(--accent); }
+
+        .book-emblem {
+            display: flex;
+            width: 152px;
+            height: 88px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: var(--card-shadow);
+            background: var(--surface);
+        }
+        .book-page {
+            flex: 1;
+            padding: 10px;
+            background: repeating-linear-gradient(to bottom, transparent 0 11px, var(--border) 12px, transparent 13px);
+        }
+        .book-page + .book-page {
+            border-left: 2px solid var(--secondary);
+        }
+
+        .puzzle-grid-emblem {
+            display: grid;
+            grid-template-columns: repeat(2, 42px);
+            gap: 6px;
+            padding: 10px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--card-shadow);
+        }
+        .puzzle-grid-emblem span {
+            height: 36px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.95rem;
+            background: var(--surface-alt);
+            color: var(--secondary);
+            border: 1px solid var(--border);
+        }
+        .puzzle-grid-emblem span:first-child {
+            background: var(--secondary);
+            color: var(--on-secondary);
         }
 
         .art-palette {
@@ -686,6 +773,52 @@
             right: 12px;
             color: #d29ae4;
             transform: rotate(12deg);
+        }
+
+        .dashboard-music-player {
+            width: min(100%, 300px);
+            margin: 0 auto;
+            padding: 14px;
+            border: 1px solid rgba(142, 68, 173, .2);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .82);
+            box-shadow: 0 8px 22px rgba(90, 43, 111, .1);
+            text-align: left;
+        }
+
+        .dashboard-music-player audio {
+            display: block;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .dashboard-music-play {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 999px;
+            background: #71358a;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .dashboard-music-play:hover {
+            background: #57276c;
+        }
+
+        .dashboard-music-play:focus-visible {
+            outline: 3px solid rgba(142, 68, 173, .35);
+            outline-offset: 3px;
+        }
+
+        .dashboard-music-status {
+            margin: 8px 0 0;
+            color: var(--text-muted);
+            font-size: .75rem;
         }
 
         .theme-feature {
@@ -855,7 +988,7 @@
 
             font-size: 1.4rem;
 
-            color: var(--page-bg);
+            color: var(--on-gradient);
 
             background:
 
@@ -959,7 +1092,7 @@
 
         .side-link.active {
 
-            color: var(--page-bg);
+            color: var(--on-gradient);
 
             background:
 
@@ -1183,7 +1316,7 @@
                     var(--secondary),
                     var(--accent));
 
-            color: var(--page-bg);
+            color: var(--on-gradient);
 
             font-weight: 900;
 
@@ -1252,8 +1385,7 @@
             border:
                 1px solid var(--border);
 
-            box-shadow:
-                0 15px 40px rgba(0, 0, 0, .25);
+            box-shadow: var(--card-shadow);
 
         }
 
@@ -1394,7 +1526,7 @@
 
         .interest-pill.active {
 
-            color: var(--page-bg);
+            color: var(--on-secondary);
 
             background: var(--secondary);
 
@@ -1427,7 +1559,7 @@
             border:
                 1px solid var(--secondary);
 
-            color: var(--page-bg) !important;
+            color: var(--on-secondary) !important;
 
             font-size: .82rem;
 
@@ -1473,8 +1605,7 @@
             border:
                 1px solid var(--border);
 
-            box-shadow:
-                0 8px 25px rgba(0, 0, 0, .18);
+            box-shadow: var(--card-shadow);
 
             transition: .25s ease;
 
@@ -1788,7 +1919,7 @@
 
             border-radius: 9px;
 
-            color: var(--page-bg) !important;
+            color: var(--on-secondary) !important;
 
             background: var(--secondary);
 
@@ -1808,6 +1939,25 @@
 
             border-color: var(--accent);
 
+            color: var(--on-secondary) !important;
+
+        }
+
+        .main-content .form-control {
+            background: var(--surface-alt);
+            color: var(--text-main);
+            border-color: var(--border);
+        }
+
+        .main-content .form-control:focus {
+            background: var(--surface);
+            color: var(--text-main);
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+
+        .main-content .form-control::placeholder {
+            color: var(--text-muted);
         }
 
         .dashboard-menu-toggle {
@@ -2063,6 +2213,12 @@
 
 <body class="theme-{{ $themeKey }} student-theme student-theme-{{ $themeKey }}">
 
+    <div class="theme-ambient-layer" aria-hidden="true">
+        @foreach(array_slice($decorations, 0, 4) as $deco)
+            <span class="theme-ambient-symbol">{{ $deco }}</span>
+        @endforeach
+    </div>
+
     <button
         type="button"
         class="sidebar-backdrop"
@@ -2294,7 +2450,7 @@
 
                         <span>•</span>
 
-                        {{ ucfirst($theme) }} Theme
+                        {{ $themeConfig['name'] ?? ucfirst(str_replace('_', ' ', $theme)) }} Theme
 
                     </div>
 
@@ -2324,124 +2480,18 @@
                         @forelse($interests as $interest)
 
                         @php
-
-                        $cleanInterest =
-                        strtolower(trim($interest));
-
-                        $themeInterestAliases = [
-                        'music' => [
-                        'music', 'song', 'songs', 'singing', 'guitar',
-                        'piano', 'violin', 'drums', 'instrument',
-                        'instruments', 'songwriting',
-                        ],
-                        'creative' => [
-                        'art', 'art & design', 'drawing', 'painting',
-                        'design', 'craft', 'crafts', 'color theory',
-                        'colour theory', 'illustration',
-                        ],
-                        ];
-                        $active = $theme === $cleanInterest
-                        || in_array($cleanInterest, $themeInterestAliases[$theme] ?? [], true);
-
-                        if(
-                        $theme === 'chess'
-                        &&
-                        (
-                        str_contains(
-                        $cleanInterest,
-                        'chess'
-                        )
-                        ||
-                        str_contains(
-                        $cleanInterest,
-                        'puzzle'
-                        )
-                        )
-                        ) {
-                        $active = true;
-                        }
-
+                            $cleanInterest = strtolower(trim($interest));
+                            $resolvedInterestTheme = $themeService->resolveThemeKey($interest);
+                            $active = ($theme === $resolvedInterestTheme)
+                                || ($theme === 'chess' && (str_contains($cleanInterest, 'chess') || str_contains($cleanInterest, 'puzzle')));
+                            $pillIcon = config("learning_themes.{$resolvedInterestTheme}.icon") ?? '✦';
                         @endphp
-
 
                         <a
                             href="?focus={{ urlencode($interest) }}"
-                            class="interest-pill
-                                {{ $active ? 'active' : '' }}">
-
-                            @if(
-                            str_contains(
-                            $cleanInterest,
-                            'chess'
-                            )
-                            )
-
-                            ♟️
-
-                            @elseif(
-                            str_contains(
-                            $cleanInterest,
-                            'code'
-                            )
-                            ||
-                            str_contains(
-                            $cleanInterest,
-                            'program'
-                            )
-                            )
-
-                            💻
-
-                            @elseif(
-                            str_contains(
-                            $cleanInterest,
-                            'music'
-                            )
-                            ||
-                            str_contains(
-                            $cleanInterest,
-                            'song'
-                            )
-                            )
-
-                            🎵
-
-                            @elseif(
-                            str_contains(
-                            $cleanInterest,
-                            'sport'
-                            )
-                            )
-
-                            ⚽
-
-                            @elseif(
-                            str_contains(
-                            $cleanInterest,
-                            'art'
-                            )
-                            )
-
-                            🎨
-
-                            @elseif(
-                            str_contains(
-                            $cleanInterest,
-                            'read'
-                            )
-                            )
-
-                            📚
-
-                            @else
-
-                            ✦
-
-                            @endif
-
-
+                            class="interest-pill {{ $active ? 'active' : '' }}">
+                            <span>{{ $pillIcon }}</span>
                             {{ $interest }}
-
                         </a>
 
                         @empty
@@ -2499,7 +2549,7 @@
 
                     </div>
 
-                    @if($themeKey === 'creative')
+                    @if($themeKey === 'creative' || $themeKey === 'art')
                     <div class="theme-artwork" aria-hidden="true">
                         <span class="art-brush">🖌️</span>
                         <div class="art-palette">
@@ -2516,6 +2566,65 @@
                             <span class="music-note first">♫</span>
                             <span class="music-note second">♪</span>
                             <span class="music-note third">♬</span>
+                        </div>
+                    </div>
+                    <section class="dashboard-music-player" aria-label="Dashboard music player">
+                        <button class="dashboard-music-play" type="button" data-dashboard-music-play aria-pressed="true">
+                            <i class="bi bi-pause-fill" aria-hidden="true"></i>
+                            <span>Turn music off</span>
+                        </button>
+                        <audio autoplay controls loop preload="auto" aria-label="Dashboard background music" data-dashboard-music-audio>
+                            <source src="{{ asset('audio/ecoquest-music.wav') }}" type="audio/wav">
+                            Your browser does not support audio playback.
+                        </audio>
+                        <p class="dashboard-music-status" role="status" aria-live="polite" data-dashboard-music-status>
+                            Music will play automatically. Use the player or button to turn it off.
+                        </p>
+                    </section>
+                    @elseif($themeKey === 'chess')
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="chess-crest">
+                            @for($cell = 0; $cell < 16; $cell++)
+                                <span></span>
+                            @endfor
+                        </div>
+                    </div>
+                    @elseif($themeKey === 'coding')
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="code-terminal-card">
+                            <div class="code-terminal-dots"><span></span><span></span><span></span></div>
+                            <div><span style="color:var(--secondary);">const</span> quest = <span style="color:var(--accent);">"build"</span>;</div>
+                            <div>xp += <span style="color:var(--secondary);">level</span> * 25;</div>
+                        </div>
+                    </div>
+                    @elseif($themeKey === 'mathematics')
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="math-grid-card">∑ · π · √x · ∞</div>
+                    </div>
+                    @elseif($themeKey === 'sports' || $themeKey === 'business' || $themeKey === 'self_improvement')
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="sports-crest"><span></span><span></span><span></span></div>
+                    </div>
+                    @elseif($themeKey === 'reading' || $themeKey === 'history')
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="book-emblem">
+                            <div class="book-page"></div>
+                            <div class="book-page"></div>
+                        </div>
+                    </div>
+                    @elseif($themeKey === 'puzzles' || $themeKey === 'gaming')
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="puzzle-grid-emblem">
+                            <span>{{ $decorations[0] ?? '🧩' }}</span>
+                            <span>{{ $decorations[1] ?? '◈' }}</span>
+                            <span>{{ $decorations[2] ?? '❖' }}</span>
+                            <span>{{ $decorations[3] ?? '★' }}</span>
+                        </div>
+                    </div>
+                    @else
+                    <div class="theme-artwork" aria-hidden="true">
+                        <div class="theme-orbital-emblem">
+                            <span>{{ implode(' ', array_slice($decorations, 0, 2)) }}</span>
                         </div>
                     </div>
                     @endif
@@ -2695,125 +2804,48 @@
         </div>
 
         {{-- =================================================
-             CHESS SPECIAL AREA
+             THEME FEATURE & PROGRESSION PATH (FOR EVERY INTEREST)
         ================================================== --}}
 
-        @if($isChess)
-
-        <div class="glass-card mt-4">
-
-
-            <div
-                class="d-flex align-items-center justify-content-between">
-
-
-                <div>
-
-                    <div
-                        class="fw-bold"
-                        style="
-                                color:var(--secondary);
-                                font-family:var(--font-display);
-                            ">
-
-                        ♟ Grandmaster Path
-
-                    </div>
-
-
-                    <div
-                        class="small"
-                        style="color:var(--text-muted);">
-
-                        Your chess progression
-
-                    </div>
-
+        @if(!empty($pathRanks) || !empty($themeConfig['feature_title']))
+        <section class="theme-feature mt-4 flex-column align-items-stretch" aria-label="{{ $themeConfig['feature_title'] ?? 'Learning path' }}">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="theme-feature-copy">
+                    @if(!empty($themeConfig['feature_kicker']))
+                    <p class="theme-feature-kicker">{{ $themeConfig['feature_kicker'] }}</p>
+                    @endif
+                    <h2 class="theme-feature-title">
+                        {{ $themeIcon }} {{ $themeConfig['feature_title'] ?? ($themeConfig['title'] ?? 'Learning Path') }}
+                    </h2>
+                    <p class="theme-feature-description">
+                        {{ $themeConfig['feature_description'] ?? 'Your personalized progression across this theme.' }}
+                    </p>
                 </div>
 
-
-                <span
-                    style="
-                            color:var(--secondary);
-                            font-weight:900;
-                        ">
-
-                    Level {{ $userLevel }}
-
-                </span>
-
-
+                <div class="d-flex align-items-center gap-3">
+                    @if(!empty($themeConfig['feature_decorations']))
+                    <div class="theme-feature-decoration" aria-hidden="true">{{ $themeConfig['feature_decorations'] }}</div>
+                    @endif
+                    <span class="interest-pill active mb-0">
+                        {{ $labels['level_prefix'] ?? 'Level' }} {{ $userLevel }}
+                    </span>
+                </div>
             </div>
 
-
-            <div
-                class="d-flex flex-wrap gap-2 mt-3">
-
-
-                <span class="interest-pill">
-
-                    ♙ Pawn
-
-                </span>
-
-
-                <span class="interest-pill active">
-
-                    ♘ {{ $rankTitle }}
-
-                </span>
-
-
-                <span class="interest-pill">
-
-                    ♗ Bishop
-
-                </span>
-
-
-                <span class="interest-pill">
-
-                    ♖ Rook
-
-                </span>
-
-
-                <span class="interest-pill">
-
-                    ♕ Queen
-
-                </span>
-
-
-                <span class="interest-pill">
-
-                    ♔ King
-
-                </span>
-
-
+            @if(!empty($pathRanks))
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                @foreach($pathRanks as $idx => $step)
+                    @php
+                        $isCurrentTier = ($idx === $activePathIndex);
+                        $stepLabel = $isCurrentTier ? $rankTitle : ($step['label'] ?? '');
+                    @endphp
+                    <span class="interest-pill {{ $isCurrentTier ? 'active' : '' }}">
+                        <span>{{ $step['icon'] ?? $themeIcon }}</span>
+                        {{ $stepLabel }}
+                    </span>
+                @endforeach
             </div>
-
-
-        </div>
-
-        @elseif($themeKey === 'creative')
-        <section class="theme-feature mt-4" aria-label="Art studio">
-            <div class="theme-feature-copy">
-                <p class="theme-feature-kicker">Your creative corner</p>
-                <h2 class="theme-feature-title">The Art Studio</h2>
-                <p class="theme-feature-description">Mix ideas, explore color, and make every quest your canvas.</p>
-            </div>
-            <div class="theme-feature-decoration" aria-hidden="true">✎ ✿</div>
-        </section>
-        @elseif($themeKey === 'music')
-        <section class="theme-feature mt-4" aria-label="Music studio">
-            <div class="theme-feature-copy">
-                <p class="theme-feature-kicker">Find your rhythm</p>
-                <h2 class="theme-feature-title">The Music Room</h2>
-                <p class="theme-feature-description">Tune in, follow the beat, and turn each quest into a new composition.</p>
-            </div>
-            <div class="theme-feature-decoration" aria-hidden="true">♫ ♪ ♬</div>
+            @endif
         </section>
         @endif
 
@@ -3356,12 +3388,12 @@
                     placeholder="Ask a learning question..."
                     autocomplete="off"
                     required>
-                <button id="recommendationChatSend" class="btn btn-primary" type="submit">
+                <button id="recommendationChatSend" class="primary-btn" type="submit">
                     Send
                 </button>
             </form>
             <div id="recommendationChatStatus" class="small mt-2" role="status" style="color:var(--text-muted);"></div>
-            <div id="recommendationChatError" class="small mt-2" role="status" style="color:#fca5a5;"></div>
+            <div id="recommendationChatError" class="small mt-2" role="status" style="color:#ef4444;"></div>
 
 
         </div>
@@ -3441,6 +3473,49 @@
                 if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
                     setMenuOpen(false);
                 }
+            });
+        })();
+
+        (() => {
+            const audio = document.querySelector('[data-dashboard-music-audio]');
+            const playButton = document.querySelector('[data-dashboard-music-play]');
+            const status = document.querySelector('[data-dashboard-music-status]');
+
+            if (!audio || !playButton || !status) return;
+
+            const buttonLabel = playButton.querySelector('span');
+            const buttonIcon = playButton.querySelector('i');
+
+            function updatePlaybackState(isPlaying) {
+                buttonLabel.textContent = isPlaying ? 'Turn music off' : 'Turn music on';
+                buttonIcon.className = isPlaying ? 'bi bi-pause-fill' : 'bi bi-play-fill';
+                playButton.setAttribute('aria-pressed', String(isPlaying));
+                status.textContent = isPlaying
+                    ? 'Music is playing. Use the player or button to turn it off.'
+                    : 'Music is off. Press the button or use the player to turn it on.';
+            }
+
+            playButton.addEventListener('click', () => {
+                if (!audio.paused) {
+                    audio.pause();
+                    return;
+                }
+
+                audio.play().catch(() => {
+                    updatePlaybackState(false);
+                    status.textContent = 'Your browser blocked automatic playback. Press “Turn music on” to start it.';
+                });
+            });
+
+            audio.addEventListener('play', () => updatePlaybackState(true));
+            audio.addEventListener('pause', () => updatePlaybackState(false));
+            audio.addEventListener('error', () => {
+                status.textContent = 'Music could not be loaded. Please try again later.';
+            });
+
+            audio.play().catch(() => {
+                updatePlaybackState(false);
+                status.textContent = 'Your browser blocked automatic playback. Press “Turn music on” to start it.';
             });
         })();
 
