@@ -14,6 +14,7 @@
     .star-rating label:hover,
     .star-rating label:hover ~ label { color: #fbbf24; }
     .star-rating input:focus-visible + label { outline: 2px solid var(--primary); border-radius: 4px; }
+    .feedback-history-stars { color: #fbbf24; }
     .fb-item { border-top: 1px solid var(--border); padding: 14px 0; }
     .fb-item:first-child { border-top: 0; }
 </style>
@@ -75,7 +76,7 @@
                 <div class="fb-item">
                     <div class="small" style="color:var(--text-muted)">
                         {{ ucfirst($item->category) }}
-                        @if($item->rating) · {{ str_repeat('★', $item->rating) }} @endif
+                        @if($item->rating) · <span class="feedback-history-stars">{{ str_repeat('★', $item->rating) }}</span> @endif
                         · {{ $item->created_at->diffForHumans() }}
                         · {{ $item->status === 'read' ? 'Seen by admin' : 'Sent' }}
                     </div>

@@ -924,17 +924,13 @@ $badgeRadius = match ($badgeShape) {
         }
     </style>
 
+    @include('student.partials.theme-background')
+
     @yield('head')
 </head>
 
 
 <body class="theme-{{ $themeKey }} student-theme student-theme-{{ $themeKey }}">
-
-    <div class="theme-ambient-layer" aria-hidden="true">
-        @foreach(array_slice($decorations, 0, 4) as $deco)
-            <span class="theme-ambient-symbol">{{ $deco }}</span>
-        @endforeach
-    </div>
 
     <button
         type="button"

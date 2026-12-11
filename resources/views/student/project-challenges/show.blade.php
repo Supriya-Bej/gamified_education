@@ -1,15 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $projectChallenge->title }} | Project Challenge</title>
-    <link rel="stylesheet" href="{{ asset('Asset/Bootstrap-5/css/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-</head>
-<body class="bg-light">
-    <main class="container py-5" style="max-width: 960px;">
-        <a href="{{ route('student.dashboard') }}#project-challenges" class="btn btn-outline-secondary mb-4">
+@extends('student.layouts.app')
+
+@section('title', $projectChallenge->title . ' | Project Challenge')
+
+@section('content')
+    <div class="theme-page">
+    <div class="container py-4" style="max-width: 960px;">
+        <a href="{{ route('student.dashboard') }}#project-challenges" class="btn-theme-outline text-decoration-none d-inline-flex align-items-center mb-4">
             <i class="bi bi-arrow-left me-1"></i> Back to dashboard
         </a>
 
@@ -116,7 +112,7 @@
                                 placeholder="Describe the activity, what you learned, and how it meets the objectives.">{{ old('reflection', $latestSubmission?->reflection) }}</textarea>
                             @error('reflection')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
-                        <button class="btn btn-primary" type="submit">Submit for review</button>
+                        <button class="btn-theme" type="submit">Submit for review</button>
                     </form>
                 </div>
             </section>
@@ -134,7 +130,11 @@
                 </div>
             </section>
         @endif
-    </main>
+    </div>
+    </div>
+@endsection
+
+@section('scripts')
     <script>
         const objectiveChecks = [...document.querySelectorAll('.objective-check')];
         const progress = document.getElementById('objective-progress');
@@ -171,5 +171,4 @@
             imagePreview.classList.remove('d-none');
         });
     </script>
-</body>
-</html>
+@endsection

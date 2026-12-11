@@ -10,7 +10,9 @@ class FeedbackManagementController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Feedback::with('student')->latest();
+        $query = Feedback::with('student')
+            ->whereNull('admin_hidden_at')
+            ->latest();
 
         if (in_array($request->status, ['new', 'read'], true)) {
             $query->where('status', $request->status);
@@ -23,9 +25,9 @@ class FeedbackManagementController extends Controller
         $feedbacks = $query->paginate(12)->withQueryString();
 
         $stats = [
-            'total'   => Feedback::count(),
-            'new'     => Feedback::where('status', 'new')->count(),
-            'average' => round((float) Feedback::whereNotNull('rating')->avg('rating'), 1),
+            'total'   => Feedback::whereNull('admin_hidden_at')->count(),
+            'new'     => Feedback::whereNull('admin_hidden_at')->where('status', 'new')->count(),
+            'average' => round((float) Feedback::whereNull('admin_hidden_at')->whereNotNull('rating')->avg('rating'), 1),
         ];
 
         return view('admin.feedback.index', compact('feedbacks', 'stats'));
@@ -40,8 +42,8 @@ class FeedbackManagementController extends Controller
 
     public function destroy(Feedback $feedback)
     {
-        $feedback->delete();
+        $feedback->update(['admin_hidden_at' => now()]);
 
-        return back()->with('success', 'Feedback deleted.');
+        return back()->with('success', 'Feedback removed from the admin list.');
     }
 }

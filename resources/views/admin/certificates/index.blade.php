@@ -357,7 +357,7 @@
                     <i class="bi bi-hourglass-split"></i>
                 </div>
                 <div>
-                    <div class="cert-stat-value">{{ $courseCertificates->where('status', 'pending_review')->count() }}</div>
+                    <div class="cert-stat-value">{{ $pendingCourseCertificates }}</div>
                     <div class="cert-stat-label">Pending Approval</div>
                 </div>
             </div>
@@ -370,7 +370,7 @@
                 </div>
                 <div>
                     <div class="cert-stat-value">
-                        {{ $courseCertificates->where('status', 'issued')->count() + ($attempts->filter(fn($a) => $a->certificate?->status === 'issued')->count()) }}
+                        {{ $issuedCertificateCount }}
                     </div>
                     <div class="cert-stat-label">Issued Certificates</div>
                 </div>
@@ -405,7 +405,7 @@
             </div>
             <span style="padding:9px 15px;background:#e9efff;color:#2d5faf;border-radius:30px;font-size:13px;font-weight:800;">
                 <i class="bi bi-collection me-1"></i>
-                {{ $courseCertificates->count() }} Records
+                {{ $courseCertificates->total() }} Records
             </span>
         </div>
 
@@ -484,6 +484,12 @@
                 </tbody>
             </table>
         </div>
+
+        @if($courseCertificates->hasPages())
+        <div style="padding:18px 25px;border-top:1px solid var(--border);background:white;">
+            {{ $courseCertificates->links() }}
+        </div>
+        @endif
 
     </div>
 

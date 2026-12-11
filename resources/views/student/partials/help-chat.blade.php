@@ -4,6 +4,16 @@ $helpStudentId = auth('student')->id();
 @endphp
 <style>
     #ecoHelp {
+        --eh-primary: var(--primary, #6C5CE7);
+        --eh-secondary: var(--secondary, #8E44AD);
+        --eh-accent: var(--accent, var(--secondary, #38BDF8));
+        --eh-surface: var(--surface, #1E293B);
+        --eh-surface-alt: var(--surface-alt, #27354D);
+        --eh-border: var(--border, rgba(255, 255, 255, .16));
+        --eh-text: var(--text-main, #F8FAFC);
+        --eh-muted: var(--text-muted, #94A3B8);
+        --eh-on-primary: var(--on-primary, #FFFFFF);
+        --eh-on-secondary: var(--on-secondary, #FFFFFF);
         position: fixed;
         right: 20px;
         bottom: 20px;
@@ -12,97 +22,386 @@ $helpStudentId = auth('student')->id();
     }
 
     #ecoHelpToggle {
-        width: 58px;
-        height: 58px;
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        border: 1px solid rgba(255, 255, 255, .45);
         border-radius: 50%;
-        border: 0;
         cursor: pointer;
-        background: var(--primary, #6C5CE7);
-        color: #fff;
-        font-size: 26px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+        background: linear-gradient(
+            140deg,
+            var(--eh-primary),
+            color-mix(in srgb, var(--eh-primary) 64%, var(--eh-accent)),
+            color-mix(in srgb, var(--eh-primary) 48%, var(--eh-secondary))
+        );
+        color: var(--eh-on-primary);
+        box-shadow: 0 14px 34px color-mix(in srgb, var(--eh-primary) 38%, transparent), inset 0 1px 0 rgba(255, 255, 255, .38);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    #ecoHelpToggle::after {
+        position: absolute;
+        inset: -6px;
+        border: 1px solid color-mix(in srgb, var(--eh-accent) 52%, transparent);
+        border-radius: 50%;
+        content: "";
+        pointer-events: none;
+        animation: ehPulse 2.8s ease-out infinite;
+    }
+
+    #ecoHelpToggle:hover {
+        transform: translateY(-4px) rotate(3deg);
+        box-shadow: 0 18px 40px color-mix(in srgb, var(--eh-primary) 48%, transparent), inset 0 1px 0 rgba(255, 255, 255, .42);
+    }
+
+    .eh-orb {
+        position: relative;
+        display: block;
+        width: 52px;
+        height: 52px;
+        filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--eh-primary) 38%, transparent));
+        animation: ehDrift 3.4s ease-in-out infinite;
+    }
+
+    .eh-orb::before {
+        position: absolute;
+        inset: 9px;
+        border: 1px solid color-mix(in srgb, var(--eh-on-primary) 42%, transparent);
+        border-radius: 50%;
+        background: radial-gradient(
+            circle at 31% 25%,
+            color-mix(in srgb, var(--eh-on-primary) 86%, var(--eh-accent)) 0%,
+            color-mix(in srgb, var(--eh-accent) 58%, var(--eh-primary)) 24%,
+            var(--eh-primary) 78%
+        );
+        box-shadow:
+            inset -3px -4px 8px color-mix(in srgb, var(--eh-primary) 72%, #000),
+            0 0 18px color-mix(in srgb, var(--eh-accent) 42%, transparent);
+        content: "";
+    }
+
+    .eh-orbit-track {
+        position: absolute;
+        inset: 3px 0;
+        border: 1px solid color-mix(in srgb, var(--eh-accent) 72%, transparent);
+        border-radius: 50%;
+        transform: rotate(-28deg) scaleX(.78);
+        animation: ehOrbit 6s linear infinite;
+    }
+
+    .eh-orbit-track::before,
+    .eh-orbit-track::after {
+        position: absolute;
+        border-radius: 50%;
+        content: "";
+    }
+
+    .eh-orbit-track::before {
+        top: 3px;
+        left: 50%;
+        width: 7px;
+        height: 7px;
+        background: var(--eh-accent);
+        box-shadow: 0 0 9px color-mix(in srgb, var(--eh-accent) 72%, transparent);
+    }
+
+    .eh-orbit-track::after {
+        right: 7px;
+        bottom: 7px;
+        width: 4px;
+        height: 4px;
+        background: var(--eh-secondary);
+    }
+
+    .eh-orb-core {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border: 1px solid color-mix(in srgb, var(--eh-on-secondary) 42%, transparent);
+        border-radius: 50%;
+        background: linear-gradient(145deg, var(--eh-secondary), var(--eh-accent));
+        box-shadow: 0 0 12px color-mix(in srgb, var(--eh-accent) 66%, transparent);
+        transform: translate(-50%, -50%);
+    }
+
+    .eh-orb-core svg {
+        width: 10px;
+        height: 10px;
+        fill: var(--eh-on-secondary);
+    }
+
+    .eh-orb-spark {
+        position: absolute;
+        top: 3px;
+        right: 5px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--eh-on-primary);
+        box-shadow: 0 0 7px color-mix(in srgb, var(--eh-on-primary) 72%, transparent);
+        animation: ehTwinkle 1.8s ease-in-out infinite alternate;
+    }
+
+    .eh-avatar .eh-orb {
+        width: 36px;
+        height: 36px;
+        animation-duration: 4.2s;
+    }
+
+    .eh-avatar .eh-orb::before {
+        inset: 7px;
+    }
+
+    .eh-avatar .eh-orbit-track {
+        inset: 3px 0;
+    }
+
+    @keyframes ehDrift {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-3px); }
+    }
+
+    @keyframes ehOrbit {
+        from { transform: rotate(-28deg) scaleX(.78); }
+        to { transform: rotate(332deg) scaleX(.78); }
+    }
+
+    @keyframes ehTwinkle {
+        from { opacity: .45; transform: scale(.75); }
+        to { opacity: 1; transform: scale(1.25); }
+    }
+
+    .eh-bot-status {
+        position: absolute;
+        right: 1px;
+        bottom: 1px;
+        width: 16px;
+        height: 16px;
+        border: 3px solid var(--eh-surface);
+        border-radius: 50%;
+        background: var(--eh-accent);
+        box-shadow: 0 0 9px color-mix(in srgb, var(--eh-accent) 65%, transparent);
+    }
+
+    @keyframes ehPulse {
+        0% { opacity: .8; transform: scale(.96); }
+        75%, 100% { opacity: 0; transform: scale(1.16); }
     }
 
     #ecoHelpToggle:focus-visible,
     #ecoHelp button:focus-visible,
     #ecoHelpInput:focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: 2px;
+        outline: 3px solid var(--eh-accent);
+        outline-offset: 4px;
     }
 
     #ecoHelpPanel {
         position: absolute;
         right: 0;
-        bottom: 72px;
-        width: min(380px, calc(100vw - 32px));
-        height: min(540px, calc(100vh - 120px));
+        bottom: 82px;
+        width: min(400px, calc(100vw - 32px));
+        height: min(590px, calc(100vh - 118px));
         display: none;
         flex-direction: column;
-        background: var(--surface, #1E293B);
-        color: var(--text-main, #F8FAFC);
-        border: 1px solid var(--border, rgba(255, 255, 255, .12));
-        border-radius: 16px;
-        box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+        background:
+            radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--eh-accent) 16%, transparent), transparent 40%),
+            linear-gradient(160deg, color-mix(in srgb, var(--eh-surface-alt) 74%, var(--eh-surface)), var(--eh-surface));
+        color: var(--eh-text);
+        border: 1px solid var(--eh-border);
+        border-radius: 34px 34px 28px 28px;
+        box-shadow: 0 28px 80px rgba(3, 7, 18, .58), 0 0 0 1px rgba(255, 255, 255, .035);
+        backdrop-filter: blur(20px);
         overflow: hidden;
+        transform-origin: bottom right;
     }
 
     #ecoHelp.open #ecoHelpPanel {
         display: flex;
+        animation: ehPanelIn .22s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    @keyframes ehPanelIn {
+        from { opacity: 0; transform: translateY(10px) scale(.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     #ecoHelpHead {
-        padding: 12px 14px;
-        background: var(--primary, #6C5CE7);
-        color: #fff;
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-weight: 700;
+        gap: 14px;
+        padding: 17px 18px 16px;
+        background: linear-gradient(
+            112deg,
+            color-mix(in srgb, var(--eh-primary) 92%, #000),
+            color-mix(in srgb, var(--eh-primary) 72%, var(--eh-secondary)) 62%,
+            color-mix(in srgb, var(--eh-primary) 70%, var(--eh-accent))
+        );
+        color: var(--eh-on-primary);
+        box-shadow: 0 10px 24px color-mix(in srgb, var(--eh-primary) 24%, transparent);
+    }
+
+    #ecoHelpHead::after {
+        position: absolute;
+        right: 56px;
+        bottom: -1px;
+        left: 18px;
+        height: 1px;
+        background: linear-gradient(90deg, color-mix(in srgb, var(--eh-on-primary) 42%, transparent), transparent);
+        content: "";
+    }
+
+    .eh-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .eh-avatar {
+        display: grid;
+        flex: 0 0 44px;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid color-mix(in srgb, var(--eh-on-primary) 42%, transparent);
+        border-radius: 16px;
+        background: linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--eh-on-primary) 27%, transparent),
+            color-mix(in srgb, var(--eh-on-primary) 8%, transparent)
+        );
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--eh-on-primary) 30%, transparent);
+    }
+
+    .eh-brand-copy {
+        display: block;
+        min-width: 0;
+    }
+
+    .eh-title-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -.02em;
+    }
+
+    .eh-ai-tag {
+        padding: 3px 6px;
+        border: 1px solid rgba(255, 255, 255, .28);
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--eh-on-primary) 14%, transparent);
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .12em;
     }
 
     #ecoHelpHead small {
-        display: block;
-        font-weight: 400;
-        opacity: .85;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 3px;
+        color: color-mix(in srgb, var(--eh-on-primary) 82%, transparent);
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+    .eh-online-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--eh-accent);
+        box-shadow: 0 0 10px color-mix(in srgb, var(--eh-accent) 75%, transparent);
     }
 
     #ecoHelpHead button {
-        background: transparent;
-        border: 0;
-        color: #fff;
-        font-size: 20px;
+        display: grid;
+        flex: 0 0 34px;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid color-mix(in srgb, var(--eh-on-primary) 20%, transparent);
+        border-radius: 11px;
+        background: color-mix(in srgb, var(--eh-on-primary) 10%, transparent);
+        color: var(--eh-on-primary);
         cursor: pointer;
+        transition: background .18s ease, transform .18s ease;
+    }
+
+    #ecoHelpHead button:hover {
+        background: color-mix(in srgb, var(--eh-on-primary) 20%, transparent);
+        transform: rotate(6deg);
     }
 
     #ecoHelpMsgs {
         flex: 1;
         overflow-y: auto;
-        padding: 12px;
+        padding: 18px 16px 14px;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 12px;
+        scrollbar-color: color-mix(in srgb, var(--eh-accent) 38%, transparent) transparent;
+        scrollbar-width: thin;
     }
 
     .eh-msg {
-        max-width: 88%;
-        padding: 9px 12px;
-        border-radius: 14px;
-        font-size: 14px;
-        line-height: 1.5;
+        max-width: 86%;
+        padding: 11px 14px;
+        border: 1px solid transparent;
+        border-radius: 18px;
+        font-size: 13px;
+        line-height: 1.55;
         word-wrap: break-word;
+        animation: ehMessageIn .18s ease both;
+    }
+
+    @keyframes ehMessageIn {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
     }
 
     .eh-bot {
         align-self: flex-start;
-        background: var(--surface-alt, #27354D);
-        border-bottom-left-radius: 4px;
+        border-color: color-mix(in srgb, var(--eh-border) 72%, transparent);
+        border-bottom-left-radius: 6px;
+        background: linear-gradient(
+            145deg,
+            color-mix(in srgb, var(--eh-surface-alt) 88%, transparent),
+            color-mix(in srgb, var(--eh-surface) 94%, transparent)
+        );
+        box-shadow: 0 7px 18px rgba(3, 8, 24, .12);
+    }
+
+    .eh-bot::before {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--eh-accent);
+        content: "LUMI · QUEST SPIRIT";
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: .12em;
     }
 
     .eh-user {
         align-self: flex-end;
-        background: var(--primary, #6C5CE7);
-        color: #fff;
-        border-bottom-right-radius: 4px;
+        border-color: color-mix(in srgb, var(--eh-on-primary) 18%, transparent);
+        border-bottom-right-radius: 6px;
+        background: linear-gradient(
+            135deg,
+            var(--eh-primary),
+            color-mix(in srgb, var(--eh-primary) 76%, var(--eh-secondary))
+        );
+        color: var(--eh-on-primary);
+        box-shadow: 0 8px 18px color-mix(in srgb, var(--eh-primary) 24%, transparent);
     }
 
     .eh-msg p {
@@ -120,18 +419,20 @@ $helpStudentId = auth('student')->id();
     }
 
     .eh-msg pre {
-        background: rgba(0, 0, 0, .35);
-        padding: 8px;
-        border-radius: 8px;
+        background: color-mix(in srgb, var(--eh-surface) 84%, #000);
+        color: #f4f6ff;
+        padding: 10px;
+        border: 1px solid color-mix(in srgb, var(--eh-border) 38%, transparent);
+        border-radius: 11px;
         overflow-x: auto;
         font-size: 12.5px;
         margin: 6px 0;
     }
 
     .eh-msg code {
-        background: rgba(0, 0, 0, .3);
+        background: color-mix(in srgb, var(--eh-surface-alt) 72%, transparent);
         padding: 1px 4px;
-        border-radius: 4px;
+        border-radius: 5px;
     }
 
     .eh-msg pre code {
@@ -140,50 +441,102 @@ $helpStudentId = auth('student')->id();
     }
 
     #ecoHelpChips {
-        padding: 0 12px 8px;
+        padding: 0 16px 13px;
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 7px;
     }
 
     #ecoHelpChips button {
-        font-size: 12.5px;
-        padding: 5px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 7px 10px;
         border-radius: 999px;
         cursor: pointer;
-        background: transparent;
-        color: inherit;
-        border: 1px solid var(--border, rgba(255, 255, 255, .25));
+        background: color-mix(in srgb, var(--eh-accent) 7%, transparent);
+        color: var(--eh-text);
+        border: 1px solid color-mix(in srgb, var(--eh-accent) 24%, var(--eh-border));
+        transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+
+    #ecoHelpChips button:hover {
+        transform: translateY(-1px);
+        background: color-mix(in srgb, var(--eh-accent) 14%, transparent);
+        border-color: color-mix(in srgb, var(--eh-accent) 55%, var(--eh-border));
     }
 
     #ecoHelpForm {
         display: flex;
-        gap: 8px;
-        padding: 10px;
-        border-top: 1px solid var(--border, rgba(255, 255, 255, .12));
+        align-items: center;
+        gap: 9px;
+        padding: 12px 14px 14px;
+        border-top: 1px solid color-mix(in srgb, var(--eh-border) 72%, transparent);
+        background: color-mix(in srgb, var(--eh-surface) 88%, var(--eh-primary));
     }
 
     #ecoHelpInput {
         flex: 1;
-        border-radius: 10px;
-        border: 1px solid var(--border, rgba(255, 255, 255, .2));
-        background: rgba(0, 0, 0, .2);
+        min-width: 0;
+        height: 44px;
+        border-radius: 14px;
+        border: 1px solid var(--eh-border);
+        background: var(--eh-surface);
         color: inherit;
-        padding: 8px 10px;
+        padding: 0 13px;
+        font-size: 12px;
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+    #ecoHelpInput::placeholder {
+        color: var(--eh-muted);
+    }
+
+    #ecoHelpInput:focus {
+        border-color: var(--eh-accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--eh-accent) 14%, transparent);
+        outline: 0;
     }
 
     #ecoHelpSend {
+        display: grid;
+        flex: 0 0 44px;
+        place-items: center;
+        width: 44px;
+        height: 44px;
         border: 0;
-        border-radius: 10px;
-        padding: 0 14px;
-        background: var(--primary, #6C5CE7);
-        color: #fff;
+        border-radius: 14px;
+        background: linear-gradient(
+            145deg,
+            var(--eh-secondary),
+            color-mix(in srgb, var(--eh-secondary) 70%, var(--eh-accent))
+        );
+        color: var(--eh-on-secondary);
+        box-shadow: 0 6px 16px color-mix(in srgb, var(--eh-secondary) 26%, transparent);
         cursor: pointer;
+        transition: transform .18s ease, filter .18s ease;
+    }
+
+    #ecoHelpSend:hover:not(:disabled) {
+        transform: translateY(-1px);
+        filter: brightness(1.08);
+    }
+
+    #ecoHelpSend svg {
+        width: 19px;
+        height: 19px;
     }
 
     #ecoHelpSend:disabled {
-        opacity: .5;
+        opacity: .55;
         cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    .eh-typing {
+        display: inline-flex;
+        align-items: center;
+        min-height: 16px;
+        padding: 3px 0;
     }
 
     .eh-typing span {
@@ -192,7 +545,7 @@ $helpStudentId = auth('student')->id();
         height: 6px;
         margin: 0 2px;
         border-radius: 50%;
-        background: currentColor;
+        background: var(--eh-accent);
         opacity: .5;
         animation: ehBlink 1s infinite;
     }
@@ -206,19 +559,45 @@ $helpStudentId = auth('student')->id();
     }
 
     @keyframes ehBlink {
+        0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+        40% { opacity: 1; transform: translateY(-3px); }
+    }
 
-        0%,
-        80%,
-        100% {
-            opacity: .2;
+    @media (max-width: 480px) {
+        #ecoHelp {
+            right: 12px;
+            bottom: 14px;
         }
 
-        40% {
-            opacity: 1;
+        #ecoHelpToggle {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+        }
+
+        #ecoHelpPanel {
+            right: -2px;
+            bottom: 74px;
+            width: min(400px, calc(100vw - 24px));
+            height: min(590px, calc(100vh - 102px));
+            border-radius: 28px 28px 22px 22px;
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
+        #ecoHelpToggle,
+        #ecoHelpHead button,
+        #ecoHelpChips button,
+        #ecoHelpSend {
+            transition: none;
+        }
+
+        #ecoHelpToggle::after,
+        #ecoHelp.open #ecoHelpPanel,
+        .eh-msg,
+        .eh-orb,
+        .eh-orbit-track,
+        .eh-orb-spark,
         .eh-typing span {
             animation: none;
         }
@@ -226,19 +605,54 @@ $helpStudentId = auth('student')->id();
 </style>
 
 <div id="ecoHelp">
-    <div id="ecoHelpPanel" role="dialog" aria-label="EcoQuest help assistant">
+    <div id="ecoHelpPanel" role="dialog" aria-label="EcoQuest help assistant" aria-modal="false">
         <div id="ecoHelpHead">
-            <div>EcoQuest Helper <small>Ask about lessons or how to use the app</small></div>
-            <button type="button" id="ecoHelpClose" aria-label="Close help chat">&times;</button>
+            <div class="eh-brand">
+                <span class="eh-avatar" aria-hidden="true">
+                    <span class="eh-orb">
+                        <span class="eh-orbit-track"></span>
+                        <span class="eh-orb-core">
+                            <svg viewBox="0 0 12 12" aria-hidden="true">
+                                <path d="m6 0 1.5 4.5L12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5L6 0Z"/>
+                            </svg>
+                        </span>
+                        <span class="eh-orb-spark"></span>
+                    </span>
+                </span>
+                <span class="eh-brand-copy">
+                    <span class="eh-title-line">Lumi <span class="eh-ai-tag">QUEST SPIRIT</span></span>
+                    <small><span class="eh-online-dot" aria-hidden="true"></span>Your curious learning companion</small>
+                </span>
+            </div>
+            <button type="button" id="ecoHelpClose" aria-label="Close help chat">
+                <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
+                    <path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </button>
         </div>
         <div id="ecoHelpMsgs" aria-live="polite"></div>
-        <div id="ecoHelpChips"></div>
+        <div id="ecoHelpChips" role="group" aria-label="Suggested questions"></div>
         <form id="ecoHelpForm" autocomplete="off">
             <input id="ecoHelpInput" type="text" maxlength="1000" placeholder="Type your question..." aria-label="Your question" required>
-            <button id="ecoHelpSend" type="submit">Send</button>
+            <button id="ecoHelpSend" type="submit" aria-label="Send message">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M4.5 12h14m-5.5-5.5L18.5 12 13 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
         </form>
     </div>
-    <button type="button" id="ecoHelpToggle" aria-label="Open help chat" aria-expanded="false">💬</button>
+    <button type="button" id="ecoHelpToggle" aria-label="Chat with Lumi, your quest companion" aria-expanded="false">
+        <span class="eh-orb" aria-hidden="true">
+            <span class="eh-orbit-track"></span>
+            <span class="eh-orb-core">
+                <svg viewBox="0 0 12 12">
+                    <path d="m6 0 1.5 4.5L12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5L6 0Z"/>
+                </svg>
+            </span>
+            <span class="eh-orb-spark"></span>
+        </span>
+        <span class="eh-bot-status" aria-hidden="true"></span>
+    </button>
 </div>
 
 <script>
@@ -255,7 +669,6 @@ $helpStudentId = auth('student')->id();
         const csrf = @json(csrf_token());
         const KEY = 'ecoHelpHistory:' + @json($helpStudentId);
         const LOGOUT_URL = @json(route('logout-user'));
-
         // Remove the old shared key from the earlier version, and any other student's saved chat
         try {
             Object.keys(sessionStorage).forEach(k => {
@@ -405,7 +818,7 @@ $helpStudentId = auth('student')->id();
             history.forEach(h => add(h.role === 'user' ? 'user' : 'bot', h.content));
             chips.style.display = 'none';
         } else {
-            add('bot', "Hi! I'm your EcoQuest Helper. Ask me about your lessons, your recommended topics, or how to use the app.");
+            add('bot', "Hey, explorer! I'm Lumi, a little quest spirit here to help you learn. Ask me about quests, XP, lessons, or what to explore next.");
             suggestions.forEach(s => {
                 const b = document.createElement('button');
                 b.type = 'button';

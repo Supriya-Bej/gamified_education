@@ -600,6 +600,19 @@
                            value="{{ old('email', $user->email) }}" required>
                 </div>
 
+                <div class="mb-3">
+                    <label for="character_style" class="form-label">Dashboard character</label>
+                    <select id="character_style" name="character_style" class="form-select" required>
+                        <option value="neutral" @selected(old('character_style', $user->character_style ?? 'neutral') === 'neutral')>Neutral character</option>
+                        <option value="girl" @selected(old('character_style', $user->character_style ?? 'neutral') === 'girl')>Girl character</option>
+                        <option value="boy" @selected(old('character_style', $user->character_style ?? 'neutral') === 'boy')>Boy character</option>
+                    </select>
+                    <div class="form-text">Choose the character shown on your learning dashboard.</div>
+                    @error('character_style')
+                        <div class="text-danger small mt-1" role="alert">{{ $message }}</div>
+                    @enderror
+                </div>
+
                 <div class="mb-4">
                     <div class="file-hint">
                         <i class="bi bi-camera me-1"></i>

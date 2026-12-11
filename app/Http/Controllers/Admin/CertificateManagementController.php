@@ -19,13 +19,24 @@ class CertificateManagementController extends Controller
             ->where('passed', true)
             ->whereHas('user', fn ($query) => $query->where('role', 'student'))
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
         $courseCertificates = Certificate::with(['user', 'task', 'issuer'])
             ->whereNotNull('interest')
             ->latest()
-            ->get();
+            ->paginate(15, ['*'], 'course_certificates_page')
+            ->withQueryString();
+        $pendingCourseCertificates = Certificate::whereNotNull('interest')
+            ->where('status', 'pending_review')
+            ->count();
+        $issuedCertificateCount = Certificate::where('status', 'issued')->count();
 
-        return view('admin.certificates.index', compact('attempts', 'courseCertificates'));
+        return view('admin.certificates.index', compact(
+            'attempts',
+            'courseCertificates',
+            'pendingCourseCertificates',
+            'issuedCertificateCount'
+        ));
     }
 
     public function approve(

@@ -357,7 +357,24 @@
                 padding: 20px;
             }
         }
+
+        .item.is-selected {
+            border-color: #66e39b;
+            box-shadow: 0 0 0 3px rgba(102, 227, 155, 0.35);
+            background: #1a3326;
+            transform: translateY(-4px);
+        }
+
+        .bin.can-drop {
+            border-color: rgba(102, 227, 155, 0.65);
+            cursor: pointer;
+        }
     </style>
+    @include('student.partials.theme-background', [
+        'patternThemeKey' => 'environment',
+        'patternColor' => '#66E39B',
+        'patternDarkMode' => true,
+    ])
 </head>
 
 <body>
@@ -425,7 +442,7 @@
                 <i class="bi bi-lightbulb-fill me-2"></i>
 
                 <strong>Mission:</strong>
-                Drag each item into the correct bin.
+                Drag each item (or tap an item, then tap a bin) into the correct category.
                 Correct answers increase your score and streak.
             </div>
 
@@ -448,12 +465,27 @@
                     <div class="items-container" id="itemsContainer">
 
                         @foreach($sortingItems as $index => $item)
+                            @php
+                                $itemLower = strtolower((string) ($item['label'] ?? ''));
+                                $itemEmoji = match (true) {
+                                    str_contains($itemLower, 'bottle') || str_contains($itemLower, 'plastic') => '🧴',
+                                    str_contains($itemLower, 'paper') || str_contains($itemLower, 'newspaper') || str_contains($itemLower, 'cardboard') => '📰',
+                                    str_contains($itemLower, 'apple') || str_contains($itemLower, 'banana') || str_contains($itemLower, 'food') || str_contains($itemLower, 'peel') || str_contains($itemLower, 'leaf') => '🍎',
+                                    str_contains($itemLower, 'battery') || str_contains($itemLower, 'phone') || str_contains($itemLower, 'electronic') => '🔋',
+                                    str_contains($itemLower, 'glass') || str_contains($itemLower, 'jar') => '🫙',
+                                    str_contains($itemLower, 'can') || str_contains($itemLower, 'metal') || str_contains($itemLower, 'tin') => '🥫',
+                                    default => '♻️',
+                                };
+                            @endphp
                             <div class="item"
                                 draggable="true"
+                                tabindex="0"
+                                role="button"
                                 data-item-index="{{ $index }}"
                                 data-correct-category="{{ $item['correct_category'] }}"
+                                data-icon="{{ $itemEmoji }}"
                                 data-name="{{ $item['label'] }}">
-                                <div class="item-icon">♻️</div>
+                                <div class="item-icon">{{ $itemEmoji }}</div>
                                 <div class="item-name">{{ $item['label'] }}</div>
                             </div>
                         @endforeach
@@ -582,11 +614,18 @@
         let completionSent = false;
 
         let draggedItem = null;
+        let selectedItem = null;
 
+        function selectSortingItem(el) {
+            document.querySelectorAll('.item.is-selected').forEach((n) => n.classList.remove('is-selected'));
+            selectedItem = (selectedItem === el) ? null : el;
+            if (selectedItem) selectedItem.classList.add('is-selected');
+            document.querySelectorAll('.bin').forEach((b) => b.classList.toggle('can-drop', Boolean(selectedItem)));
+        }
 
         /*
         |--------------------------------------------------------------------------
-        | DRAG START
+        | DRAG START & CLICK SELECT
         |--------------------------------------------------------------------------
         */
 
@@ -607,12 +646,23 @@
 
             });
 
+            item.addEventListener('click', function() {
+                selectSortingItem(this);
+            });
+
+            item.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectSortingItem(this);
+                }
+            });
+
         });
 
 
         /*
         |--------------------------------------------------------------------------
-        | DROP ZONES
+        | DROP ZONES & CLICK TO PLACE
         |--------------------------------------------------------------------------
         */
 
@@ -646,6 +696,13 @@
 
                 checkAnswer(this, draggedItem);
 
+            });
+
+            bin.addEventListener('click', function() {
+                if (!selectedItem) return;
+                const itemToPlace = selectedItem;
+                selectSortingItem(itemToPlace);
+                checkAnswer(this, itemToPlace);
             });
 
         });
@@ -687,7 +744,7 @@
 
                 const placedItem = document.createElement('div');
                 placedItem.className = 'placed-item';
-                placedItem.textContent = '♻️ ' + item.dataset.name;
+                placedItem.textContent = (item.dataset.icon || '♻️') + ' ' + item.dataset.name;
 
 
                 bin.querySelector('.bin-items')

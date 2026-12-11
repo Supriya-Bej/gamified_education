@@ -421,7 +421,7 @@ return [
         'daily_quest' => 'Explore a new color and creativity challenge',
         'gamified_labels' => [
             'level_prefix' => 'Studio Tier',
-            'quest_title' => "Today's Canvas",
+            'quest_title' => 'Daily Mission',
             'mission_title' => 'Studio Quests',
             'challenge_title' => 'Creative Challenges',
             'exp_label' => 'Palette XP',
@@ -993,7 +993,7 @@ return [
         'daily_quest' => 'Explore a new color and creativity challenge',
         'gamified_labels' => [
             'level_prefix' => 'Studio Tier',
-            'quest_title' => "Today's Canvas",
+            'quest_title' => 'Daily Mission',
             'mission_title' => 'Studio Quests',
             'challenge_title' => 'Creative Challenges',
             'exp_label' => 'Palette XP',

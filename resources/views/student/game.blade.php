@@ -98,6 +98,11 @@
             color: {{ $onSecondary }};
         }
     </style>
+    @include('student.partials.theme-background', [
+        'patternThemeKey' => $themeData['themeKey'] ?? 'general',
+        'patternColor' => $secondary,
+        'patternDarkMode' => ($themeConfig['color_mode'] ?? 'dark') === 'dark',
+    ])
 </head>
 
 <body>

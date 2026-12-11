@@ -246,7 +246,62 @@
             }
 
         }
+
+        .snippet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .snippet-btn {
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            background: rgba(56, 189, 248, 0.1);
+            color: #bae6fd;
+            border-radius: 10px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+        .snippet-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            transform: translateY(-1px);
+        }
+        .preview-box {
+            position: relative;
+        }
+        .preview-box.show-grid {
+            background-image:
+                linear-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        .preview-hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .console-output {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #020617;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-family: Consolas, monospace;
+            font-size: 0.82rem;
+            color: #34d399;
+            min-height: 40px;
+        }
     </style>
+    @include('student.partials.theme-background', [
+        'patternThemeKey' => 'coding',
+        'patternColor' => '#34D399',
+        'patternDarkMode' => true,
+    ])
 </head>
 
 <body>
@@ -431,6 +486,13 @@
                         </ul>
                     @endif
 
+                    <div class="snippet-bar" aria-label="Quick visual code patterns">
+                        <button type="button" class="snippet-btn" onclick="applySnippet('squares')">🟦 Square Loop</button>
+                        <button type="button" class="snippet-btn" onclick="applySnippet('circles')">🟢 Neon Circles</button>
+                        <button type="button" class="snippet-btn" onclick="applySnippet('chess')">♟️ Checker Grid</button>
+                        <button type="button" class="snippet-btn" onclick="applySnippet('waves')">〰️ Sine Wave</button>
+                    </div>
+
                     <textarea id="codeInput" class="code-area">{{ data_get($task->game_data, 'starter_code',
 'const canvas = document.getElementById("previewCanvas");
 const ctx = canvas.getContext("2d");
@@ -438,7 +500,8 @@ const ctx = canvas.getContext("2d");
 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
 for (let i = 0; i < 8; i++) {
-    ctx.fillRect(30 + i * 35, 80, 25, 25);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(30 + i * 65, 80, 42, 42);
 }') }}</textarea>
 
 
@@ -469,11 +532,18 @@ for (let i = 0; i < 8; i++) {
 
                     <div class="mt-4">
 
-                        <div class="small text-secondary mb-2">
-                            Live Preview
+                        <div class="preview-hud">
+                            <span class="small text-secondary">Live Preview</span>
+                            <div class="d-flex align-items-center gap-3 small text-secondary">
+                                <span id="canvasCoords">x: 0, y: 0</span>
+                                <label class="d-inline-flex align-items-center gap-1" style="cursor:pointer;">
+                                    <input type="checkbox" id="toggleCanvasGrid" checked>
+                                    <span>Coordinate Grid</span>
+                                </label>
+                            </div>
                         </div>
 
-                        <div class="preview-box">
+                        <div class="preview-box show-grid" id="previewBox">
 
                             <canvas id="previewCanvas"
                                 width="600"
@@ -481,6 +551,8 @@ for (let i = 0; i < 8; i++) {
                             </canvas>
 
                         </div>
+
+                        <div class="console-output" id="consoleOutput">&gt; Ready. Edit code or pick a pattern above, then click Run Code.</div>
 
                     </div>
 
@@ -547,6 +619,36 @@ for (let i = 0; i < 8; i++) {
 
         const codeInput = document.getElementById('codeInput');
         const originalCode = codeInput.value;
+        const consoleOutput = document.getElementById('consoleOutput');
+        const previewCanvasEl = document.getElementById('previewCanvas');
+
+        document.getElementById('toggleCanvasGrid')?.addEventListener('change', (e) => {
+            document.getElementById('previewBox')?.classList.toggle('show-grid', e.target.checked);
+        });
+
+        previewCanvasEl?.addEventListener('mousemove', (e) => {
+            const rect = previewCanvasEl.getBoundingClientRect();
+            const scaleX = previewCanvasEl.width / rect.width;
+            const scaleY = previewCanvasEl.height / rect.height;
+            const x = Math.round((e.clientX - rect.left) * scaleX);
+            const y = Math.round((e.clientY - rect.top) * scaleY);
+            const coordsEl = document.getElementById('canvasCoords');
+            if (coordsEl) coordsEl.textContent = `x: ${x}, y: ${y}`;
+        });
+
+        function applySnippet(type) {
+            if (questCompleted) return;
+            const snippets = {
+                squares: 'const canvas = document.getElementById("previewCanvas");\nconst ctx = canvas.getContext("2d");\nctx.clearRect(0, 0, canvas.width, canvas.height);\nfor (let i = 0; i < 8; i++) {\n  ctx.fillStyle = `hsl(${i * 35}, 85%, 60%)`;\n  ctx.fillRect(35 + i * 68, 75, 48, 48);\n}',
+                circles: 'const canvas = document.getElementById("previewCanvas");\nconst ctx = canvas.getContext("2d");\nctx.clearRect(0, 0, canvas.width, canvas.height);\nfor (let i = 0; i < 6; i++) {\n  ctx.beginPath();\n  ctx.strokeStyle = "#34d399";\n  ctx.lineWidth = 3;\n  ctx.arc(90 + i * 85, 110, 28 + (i % 2) * 14, 0, Math.PI * 2);\n  ctx.stroke();\n}',
+                chess: 'const canvas = document.getElementById("previewCanvas");\nconst ctx = canvas.getContext("2d");\nctx.clearRect(0, 0, canvas.width, canvas.height);\nfor (let r = 0; r < 4; r++) {\n  for (let c = 0; c < 12; c++) {\n    ctx.fillStyle = (r + c) % 2 === 0 ? "#f8fafc" : "#334155";\n    ctx.fillRect(60 + c * 40, 30 + r * 40, 40, 40);\n  }\n}',
+                waves: 'const canvas = document.getElementById("previewCanvas");\nconst ctx = canvas.getContext("2d");\nctx.clearRect(0, 0, canvas.width, canvas.height);\nfor (let x = 20; x < 580; x += 14) {\n  const y = 110 + Math.sin(x * 0.03) * 55;\n  ctx.fillStyle = "#38bdf8";\n  ctx.fillRect(x, y, 8, 8);\n}',
+            };
+            if (snippets[type]) {
+                codeInput.value = snippets[type];
+                runCode();
+            }
+        }
 
         function runCode() {
             if (questCompleted || completionRequestInProgress) {
@@ -569,8 +671,13 @@ for (let i = 0; i < 8; i++) {
             );
             document.getElementById('resultBox').style.display = 'none';
             document.getElementById('progressFill').style.width = '0%';
+            if (consoleOutput) consoleOutput.textContent = '> Running code...';
 
             try {
+                const logs = [];
+                const sandboxConsole = {
+                    log: (...args) => logs.push(args.map((a) => String(a)).join(' ')),
+                };
 
                 /*
                  * Run student's code.
@@ -587,10 +694,16 @@ for (let i = 0; i < 8; i++) {
                 const execute = new Function(
                     'gameCanvas',
                     'gameContext',
+                    'console',
                     `${aliases.join('\n')}\n${code}`
                 );
 
-                execute(canvas, ctx);
+                execute(canvas, ctx, sandboxConsole);
+                if (consoleOutput) {
+                    consoleOutput.textContent = logs.length > 0
+                        ? '> ' + logs.join(' | ')
+                        : '> Rendered to canvas cleanly.';
+                }
 
                 /*
                  * Successful result.

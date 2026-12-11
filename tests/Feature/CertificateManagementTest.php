@@ -88,6 +88,12 @@ class CertificateManagementTest extends TestCase
             $table->timestamps();
             $table->unique(['user_id', 'interest']);
         });
+
+        Schema::create('feedbacks', function (Blueprint $table) {
+            $table->id();
+            $table->string('status')->default('new');
+            $table->timestamps();
+        });
     }
 
     public function test_admin_can_issue_and_revoke_certificate_for_a_perfect_quest(): void
@@ -129,6 +135,44 @@ class CertificateManagementTest extends TestCase
         $this->actingAs($student, 'student')
             ->get(route('student.certificates.show', $certificate))
             ->assertNotFound();
+    }
+
+    public function test_admin_course_certificates_are_paginated_independently_from_quest_attempts(): void
+    {
+        $admin = $this->user('admin', 'admin@example.test');
+        $firstStudent = $this->user('student', 'course-student-1@example.test');
+        $task = LearningTask::create([
+            'user_id' => $firstStudent->id,
+            'title' => 'Course Completion',
+        ]);
+
+        for ($index = 1; $index <= 16; $index++) {
+            $student = $index === 1
+                ? $firstStudent
+                : $this->user('student', "course-student-{$index}@example.test");
+
+            Certificate::create([
+                'user_id' => $student->id,
+                'task_id' => $task->id,
+                'interest' => 'music',
+                'certificate_number' => "EQ-COURSE-PAGE-{$index}",
+                'title' => "Course Certificate {$index}",
+                'status' => 'pending_review',
+            ]);
+        }
+
+        $response = $this->actingAs($admin, 'admin')
+            ->get(route('admin.certificates.index', ['course_certificates_page' => 2]))
+            ->assertOk()
+            ->assertSee('course_certificates_page=1');
+
+        $courseCertificates = $response->viewData('courseCertificates');
+        $attempts = $response->viewData('attempts');
+
+        $this->assertSame(2, $courseCertificates->currentPage());
+        $this->assertSame(16, $courseCertificates->total());
+        $this->assertSame(1, $attempts->currentPage());
+        $this->assertSame(16, $response->viewData('pendingCourseCertificates'));
     }
 
     public function test_admin_cannot_issue_certificate_for_a_non_perfect_attempt(): void

@@ -152,7 +152,7 @@
     </a>
 
 
-    <a
+    <!-- <a
         href="{{ route('student.dashboard') }}#topics"
         class="side-link">
 
@@ -160,7 +160,7 @@
 
         <span>AI Topics</span>
 
-    </a>
+    </a> -->
 
 
 

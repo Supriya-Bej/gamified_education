@@ -341,13 +341,12 @@ class StudentDashboardController extends Controller
                 continue;
             }
 
-            $hasPendingStageTasks = LearningTask::query()
-                ->where('user_id', $user->id)
-                ->whereRaw('LOWER(category) = ?', [$category])
-                ->where('difficulty', $difficulty)
-                ->where('status', 'pending')
-                ->whereIn('review_status', ['pending_review', 'approved'])
-                ->exists();
+            $hasPendingStageTasks = $this->hasPendingPlayableStageTasks(
+                $user->id,
+                $category,
+                $difficulty,
+                $playableGamesById
+            );
             if ($hasPendingStageTasks) {
                 continue;
             }
@@ -379,98 +378,106 @@ class StudentDashboardController extends Controller
 
         $generationBatches = [];
         foreach ($generationPlans as $difficulty => $plansForLevel) {
-            $categories = array_keys($plansForLevel);
-            $previousTaskTitles = [];
-            foreach ($plansForLevel as $plan) {
-                foreach ($plan['previous_titles'] as $gameType => $titles) {
-                    $previousTaskTitles[$gameType] = array_values(array_unique(array_merge(
-                        $previousTaskTitles[$gameType] ?? [],
-                        $titles
-                    )));
-                }
-            }
+            $taskBudget = min(4, array_sum(array_column($plansForLevel, 'capacity')));
+            $taskCounts = array_fill_keys(array_keys($plansForLevel), 1);
+            $remainingTasks = max(0, max($taskBudget, count($plansForLevel)) - count($plansForLevel));
 
-            $batchSize = min(4, array_sum(array_column($plansForLevel, 'capacity')));
-            $generatedData = $gemini->generateTasks(
-                $categories,
-                $preference->learning_goal ?? 'Practice and learn',
-                $difficulty,
-                $batchSize,
-                $previousTaskTitles
-            );
-            $tasksByCategory = [];
-            $seenTaskKeys = [];
+            while ($remainingTasks > 0) {
+                $distributedTask = false;
+                foreach ($plansForLevel as $category => $plan) {
+                    if ($taskCounts[$category] >= $plan['capacity']) {
+                        continue;
+                    }
 
-            foreach (($generatedData['tasks'] ?? []) as $generatedTask) {
-                if (! is_array($generatedTask)) {
-                    continue;
+                    $taskCounts[$category]++;
+                    $remainingTasks--;
+                    $distributedTask = true;
+
+                    if ($remainingTasks === 0) {
+                        break;
+                    }
                 }
 
-                $category = strtolower(trim((string) ($generatedTask['category'] ?? '')));
-                $plan = $plansForLevel[$category] ?? null;
-                if (! $plan) {
-                    continue;
+                if (! $distributedTask) {
+                    break;
                 }
-
-                $gameType = strtolower(trim((string) ($generatedTask['game_type'] ?? '')));
-                $gameId = filter_var($generatedTask['game_id'] ?? null, FILTER_VALIDATE_INT);
-                $game = $gameId !== false ? $plan['games_by_id']->get($gameId) : null;
-                $title = trim((string) ($generatedTask['title'] ?? ''));
-                $generatedDifficulty = strtolower(trim((string) ($generatedTask['difficulty'] ?? '')));
-                $xp = filter_var($generatedTask['xp'] ?? null, FILTER_VALIDATE_INT);
-                $gameData = $generatedTask['game_data'] ?? null;
-
-                if (
-                    ! $game
-                    || strtolower(trim($game->game_type)) !== $gameType
-                    || strtolower(trim((string) $game->category)) !== $category
-                    || $title === ''
-                    || $generatedDifficulty !== $difficulty
-                    || $xp === false
-                    || $xp < 10
-                    || $xp > 50
-                    || ! is_array($gameData)
-                ) {
-                    Log::warning('Skipping invalid generated learning task.', [
-                        'user_id' => $user->id,
-                        'game_type' => $gameType,
-                        'expected_difficulty' => $difficulty,
-                    ]);
-
-                    continue;
-                }
-
-                $taskKey = $gameType . ':' . strtolower($title);
-                if (isset($seenTaskKeys[$taskKey])) {
-                    continue;
-                }
-                $seenTaskKeys[$taskKey] = true;
-
-                $tasksByCategory[$category] ??= [];
-                if (count($tasksByCategory[$category]) >= $plan['capacity']) {
-                    continue;
-                }
-                $tasksByCategory[$category][] = [
-                    'user_id' => $user->id,
-                    'game_id' => $game->id,
-                    'game_type' => $gameType,
-                    'title' => $title,
-                    'description' => trim((string) ($generatedTask['description'] ?? '')),
-                    'category' => $category,
-                    'difficulty' => $difficulty,
-                    'xp' => $xp,
-                    'game_data' => $gameData,
-                    'status' => 'pending',
-                    'review_status' => 'approved',
-                ];
             }
 
             foreach ($plansForLevel as $category => $plan) {
+                $generatedData = $gemini->generateTasks(
+                    [$category],
+                    $preference->learning_goal ?? 'Practice and learn',
+                    $difficulty,
+                    $taskCounts[$category],
+                    $plan['previous_titles']
+                );
+                $tasksForCategory = [];
+                $seenTaskKeys = [];
+
+                foreach (($generatedData['tasks'] ?? []) as $generatedTask) {
+                    if (! is_array($generatedTask)) {
+                        continue;
+                    }
+
+                    $generatedCategory = strtolower(trim((string) ($generatedTask['category'] ?? '')));
+                    $gameType = strtolower(trim((string) ($generatedTask['game_type'] ?? '')));
+                    $gameId = filter_var($generatedTask['game_id'] ?? null, FILTER_VALIDATE_INT);
+                    $game = $gameId !== false ? $plan['games_by_id']->get($gameId) : null;
+                    $title = trim((string) ($generatedTask['title'] ?? ''));
+                    $generatedDifficulty = strtolower(trim((string) ($generatedTask['difficulty'] ?? '')));
+                    $xp = filter_var($generatedTask['xp'] ?? null, FILTER_VALIDATE_INT);
+                    $gameData = $generatedTask['game_data'] ?? null;
+
+                    if (
+                        ! $game
+                        || $generatedCategory !== $category
+                        || strtolower(trim($game->game_type)) !== $gameType
+                        || strtolower(trim((string) $game->category)) !== $generatedCategory
+                        || $title === ''
+                        || $generatedDifficulty !== $difficulty
+                        || $xp === false
+                        || $xp < 10
+                        || $xp > 50
+                        || ! is_array($gameData)
+                    ) {
+                        Log::warning('Skipping invalid generated learning task.', [
+                            'user_id' => $user->id,
+                            'game_type' => $gameType,
+                            'expected_difficulty' => $difficulty,
+                        ]);
+
+                        continue;
+                    }
+
+                    $taskKey = $gameType . ':' . strtolower($title);
+                    if (isset($seenTaskKeys[$taskKey])) {
+                        continue;
+                    }
+                    $seenTaskKeys[$taskKey] = true;
+
+                    if (count($tasksForCategory) >= $taskCounts[$category]) {
+                        continue;
+                    }
+                    $tasksForCategory[] = [
+                        'user_id' => $user->id,
+                        'game_id' => $game->id,
+                        'game_type' => $gameType,
+                        'title' => $title,
+                        'description' => trim((string) ($generatedTask['description'] ?? '')),
+                        'category' => $category,
+                        'difficulty' => $difficulty,
+                        'xp' => $xp,
+                        'game_data' => $gameData,
+                        'status' => 'pending',
+                        'review_status' => 'approved',
+                    ];
+                }
+
                 $generationBatches[] = [
                     'category' => $category,
                     'difficulty' => $difficulty,
-                    'capacity' => $plan['capacity'],
-                    'tasks' => $tasksByCategory[$category] ?? [],
+                    'capacity' => $taskCounts[$category],
+                    'tasks' => $tasksForCategory,
                 ];
             }
         }
@@ -482,7 +489,8 @@ class StudentDashboardController extends Controller
             $savedCount = DB::transaction(function () use (
                 $user,
                 $generationBatches,
-                $interestProgression
+                $interestProgression,
+                $playableGamesById
             ): int {
                 UserRegister::query()
                     ->whereKey($user->id)
@@ -499,13 +507,12 @@ class StudentDashboardController extends Controller
                         continue;
                     }
 
-                    $hasPendingStageTasks = LearningTask::query()
-                        ->where('user_id', $user->id)
-                        ->whereRaw('LOWER(category) = ?', [$batch['category']])
-                        ->where('difficulty', $batch['difficulty'])
-                        ->where('status', 'pending')
-                        ->whereIn('review_status', ['pending_review', 'approved'])
-                        ->exists();
+                    $hasPendingStageTasks = $this->hasPendingPlayableStageTasks(
+                        $user->id,
+                        $batch['category'],
+                        $batch['difficulty'],
+                        $playableGamesById
+                    );
                     if ($hasPendingStageTasks) {
                         continue;
                     }
@@ -843,6 +850,35 @@ class StudentDashboardController extends Controller
                 'questGenerationFailed'
             )
         )->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    }
+
+    /**
+     * Ignore stale or mismatched pending rows when deciding whether a category
+     * already has a playable quest for the active stage.
+     */
+    private function hasPendingPlayableStageTasks(
+        int $userId,
+        string $category,
+        string $difficulty,
+        Collection $gamesById
+    ): bool {
+        return LearningTask::query()
+            ->where('user_id', $userId)
+            ->whereRaw('LOWER(category) = ?', [$category])
+            ->where('difficulty', $difficulty)
+            ->where('status', 'pending')
+            ->whereIn('review_status', ['pending_review', 'approved'])
+            ->whereIn('game_id', $gamesById->keys())
+            ->get(['game_id', 'game_type', 'category'])
+            ->contains(function (LearningTask $task) use ($category, $gamesById): bool {
+                $game = $gamesById->get((int) $task->game_id);
+
+                return $game instanceof Game
+                    && strtolower(trim((string) $task->game_type))
+                    === strtolower(trim((string) $game->game_type))
+                    && strtolower(trim((string) $task->category)) === $category
+                    && strtolower(trim((string) $game->category)) === $category;
+            });
     }
 
     /**

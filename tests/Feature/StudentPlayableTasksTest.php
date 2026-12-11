@@ -412,6 +412,13 @@ class StudentPlayableTasksTest extends TestCase
             ->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee('class="theme-creative ', false)
+            ->assertSee('<div class="art-theme-overlay"', false)
+            ->assertSeeInOrder([
+                '<div class="hero-icon">',
+                '<svg class="art-theme-artist"',
+                '</div>',
+            ], false)
+            ->assertDontSee('<div class="music-theme-overlay"', false)
             ->assertSee('The Art Studio')
             ->assertSee($this->artTask()['title'])
             ->assertSee($this->musicTask()['title'])
@@ -435,6 +442,56 @@ class StudentPlayableTasksTest extends TestCase
         );
     }
 
+    public function test_dashboard_generates_quests_for_each_registered_interest(): void
+    {
+        $tasksByInterest = [
+            'art' => $this->artTask(),
+            'music' => $this->musicTask(),
+            'coding' => $this->codingTask(),
+        ];
+        $responsesByInterest = [];
+        foreach ($tasksByInterest as $interest => $task) {
+            $responsesByInterest[$interest] = $this->geminiResponse([$task]);
+        }
+
+        Http::fake(function (ClientRequest $request) use ($responsesByInterest) {
+            $prompt = str_replace("\r\n", "\n", $request['contents'][0]['parts'][0]['text'] ?? '');
+            preg_match('/Student Interests:\n([^\n]+)/', $prompt, $interestMatch);
+            $requestedInterests = isset($interestMatch[1])
+                ? array_map('trim', explode(',', strtolower($interestMatch[1])))
+                : [];
+            if (count(array_intersect(array_keys($responsesByInterest), $requestedInterests)) > 1) {
+                return Http::response($responsesByInterest['art']);
+            }
+
+            foreach ($responsesByInterest as $interest => $response) {
+                if (str_contains($prompt, "Student Interests:\n{$interest}\n")) {
+                    return Http::response($response);
+                }
+            }
+
+            return Http::response([], 503);
+        });
+
+        $student = $this->studentWithInterests(['Art', 'Music', 'Coding']);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee($this->artTask()['title'])
+            ->assertSee($this->musicTask()['title'])
+            ->assertSee($this->codingTask()['title']);
+
+        $this->assertEqualsCanonicalizing(
+            ['art_color_theory', 'music_note_rhythm', 'creative_coding'],
+            LearningTask::query()
+                ->where('user_id', $student->id)
+                ->where('status', 'pending')
+                ->pluck('game_type')
+                ->all()
+        );
+    }
+
     public function test_selected_dashboard_theme_is_scoped_to_each_student_account(): void
     {
         Http::fake([
@@ -443,17 +500,42 @@ class StudentPlayableTasksTest extends TestCase
 
         $musicStudent = $this->studentWithInterests(['Chess', 'Music']);
         $chessStudent = $this->studentWithInterests(['Chess']);
+        $codingStudent = $this->studentWithInterests(['Coding']);
 
         $this->actingAs($musicStudent, 'student')
             ->get(route('student.dashboard', ['focus' => 'Music']))
             ->assertOk()
-            ->assertSee('<body class="theme-music ', false);
+            ->assertSee('<body class="theme-music ', false)
+            ->assertSee('<div class="music-theme-overlay"', false)
+            ->assertSeeInOrder([
+                '<div class="hero-icon">',
+                '<svg class="music-theme-player"',
+                '</div>',
+            ], false);
 
         $this->actingAs($chessStudent, 'student')
             ->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee('<body class="theme-chess ', false)
-            ->assertDontSee('<body class="theme-music ', false);
+            ->assertSeeInOrder([
+                '<div class="hero-icon">',
+                '<div class="hero-character-stage hero-character-chess"',
+                '<svg class="hero-interest-character"',
+                '</div>',
+            ], false)
+            ->assertDontSee('<body class="theme-music ', false)
+            ->assertDontSee('<div class="music-theme-overlay"', false);
+
+        $this->actingAs($codingStudent, 'student')
+            ->get(route('student.dashboard', ['focus' => 'Coding']))
+            ->assertOk()
+            ->assertSee('<body class="theme-coding ', false)
+            ->assertSee('<div class="coding-theme-overlay"', false)
+            ->assertSeeInOrder([
+                '<div class="hero-icon">',
+                '<svg class="coding-theme-character"',
+                '</div>',
+            ], false);
 
         $this->actingAs($musicStudent, 'student')
             ->get(route('student.dashboard'))
@@ -570,13 +652,100 @@ class StudentPlayableTasksTest extends TestCase
                 ->assertSee('class="theme-'.$expected['key'].' ', false)
                 ->assertSee($expected['title'])
                 ->assertSee($expected['path'])
-                ->assertSee($expected['rank']);
+                ->assertSee($expected['rank'])
+                ->assertSee('data:image/svg+xml,', false)
+                ->assertSee('background-repeat: repeat;', false);
 
             $fontUrl = config("learning_themes.{$expected['key']}.font_url");
             if ($fontUrl) {
-                $response->assertSee($fontUrl, false);
+                $response->assertSee(e($fontUrl), false);
             }
         }
+    }
+
+    public function test_full_page_logo_background_and_visual_game_ui_render_across_pages(): void
+    {
+        Http::fake([
+            '*' => Http::response([], 503),
+        ]);
+
+        $student = $this->studentWithInterests(['Coding', 'Art', 'Chess', 'Music', 'Math', 'Environment']);
+
+        // Companion student pages inherit the active theme logo wallpaper
+        foreach ([
+            route('student.dashboard', ['focus' => 'Coding']),
+            route('student.profile'),
+            route('student.badges'),
+            route('student.progress'),
+        ] as $url) {
+            $this->actingAs($student, 'student')
+                ->get($url)
+                ->assertOk()
+                ->assertSee('class="theme-coding ', false)
+                ->assertSee('data:image/svg+xml,', false)
+                ->assertSee('background-repeat: repeat;', false);
+        }
+
+        // Visual gameplay components render in each game engine
+        $chessGame = Game::query()->where('game_type', 'chess_tactics')->firstOrFail();
+        $chessTask = LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $chessGame->id,
+            'game_type' => 'chess_tactics',
+            'title' => 'Tactical Fork',
+            'description' => 'Find the fork.',
+            'category' => 'chess',
+            'difficulty' => 'beginner',
+            'xp' => 25,
+            'status' => 'pending',
+            'game_data' => $this->chessTask()['game_data'],
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.game.play', $chessTask))
+            ->assertOk()
+            ->assertSee('id="chessboard"', false)
+            ->assertSee('data:image/svg+xml,', false);
+
+        $artGame = Game::query()->where('game_type', 'art_color_theory')->firstOrFail();
+        $artTask = LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $artGame->id,
+            'game_type' => 'art_color_theory',
+            'title' => 'Warm Palette',
+            'description' => 'Mix warm colors.',
+            'category' => 'art',
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'status' => 'pending',
+            'game_data' => $this->artTask()['game_data'],
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.game.play', $artTask))
+            ->assertOk()
+            ->assertSee('id="paintJars"', false)
+            ->assertSee('data:image/svg+xml,', false);
+
+        $musicGame = Game::query()->where('game_type', 'music_note_rhythm')->firstOrFail();
+        $musicTask = LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $musicGame->id,
+            'game_type' => 'music_note_rhythm',
+            'title' => 'Rhythm Check',
+            'description' => 'Play the rhythm.',
+            'category' => 'music',
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'status' => 'pending',
+            'game_data' => $this->musicTask()['game_data'],
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.game.play', $musicTask))
+            ->assertOk()
+            ->assertSee('id="pianoKeys"', false)
+            ->assertSee('data:image/svg+xml,', false);
     }
 
     public function test_gemini_profile_normalizes_unreadable_colors_for_light_themes(): void
@@ -688,7 +857,7 @@ class StudentPlayableTasksTest extends TestCase
                 ->get(route('student.game.play', $task))
                 ->assertOk();
         }
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
     }
 
     public function test_fallback_challenge_content_rotates_across_distinct_rounds_for_the_same_game_engine(): void
@@ -798,7 +967,7 @@ class StudentPlayableTasksTest extends TestCase
             ->assertOk();
 
         $this->assertSame(2, LearningTask::query()->where('user_id', $student->id)->count());
-        Http::assertSentCount(3);
+        Http::assertSentCount(4);
     }
 
     public function test_completed_quests_are_hidden_and_replaced_with_a_new_challenge(): void
@@ -1088,6 +1257,68 @@ class StudentPlayableTasksTest extends TestCase
                 ->count()
         );
         Http::assertSentCount(4);
+    }
+
+    public function test_stale_pending_game_types_do_not_block_quests_for_their_interests(): void
+    {
+        Http::fake([
+            '*' => Http::response($this->geminiResponse([
+                $this->codingTask(),
+                $this->musicTask(),
+            ])),
+        ]);
+
+        $student = $this->studentWithInterests(['Coding', 'Music']);
+        $codingGame = Game::query()->where('game_type', 'creative_coding')->firstOrFail();
+        $musicGame = Game::query()->where('game_type', 'music_note_rhythm')->firstOrFail();
+
+        LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => null,
+            'game_type' => 'debugging_challenge',
+            'title' => 'Legacy coding quest',
+            'description' => 'This legacy task has no playable game.',
+            'category' => 'coding',
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'game_data' => ['instructions' => 'This task is not playable.'],
+            'status' => 'pending',
+        ]);
+        LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $codingGame->id,
+            'game_type' => $codingGame->game_type,
+            'title' => 'Legacy music quest',
+            'description' => 'This music task is linked to a coding game.',
+            'category' => 'music',
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'game_data' => ['instructions' => 'This task is not playable.'],
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee($this->codingTask()['title'])
+            ->assertSee($this->musicTask()['title']);
+
+        $this->assertDatabaseHas('learning_tasks', [
+            'user_id' => $student->id,
+            'game_id' => $codingGame->id,
+            'game_type' => 'creative_coding',
+            'title' => $this->codingTask()['title'],
+            'category' => 'coding',
+            'status' => 'pending',
+        ]);
+        $this->assertDatabaseHas('learning_tasks', [
+            'user_id' => $student->id,
+            'game_id' => $musicGame->id,
+            'game_type' => 'music_note_rhythm',
+            'title' => $this->musicTask()['title'],
+            'category' => 'music',
+            'status' => 'pending',
+        ]);
     }
 
     public function test_students_can_find_published_learning_materials_but_not_unpublished_materials(): void
@@ -1873,7 +2104,7 @@ class StudentPlayableTasksTest extends TestCase
             ->assertOk();
 
         $this->assertSame(4, LearningTask::query()->where('user_id', $student->id)->count());
-        Http::assertSentCount(4);
+        Http::assertSentCount(5);
     }
 
     public function test_dashboard_generates_interest_matched_fallback_quests_when_gemini_is_unavailable(): void

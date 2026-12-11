@@ -359,7 +359,51 @@
                 display: none;
             }
         }
+
+        .math-progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .math-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .math-dot.is-current { background: #38bdf8; transform: scale(1.25); }
+        .math-dot.is-correct { background: #61f7bd; border-color: #61f7bd; }
+        .math-dot.is-wrong { background: #ff8c8c; border-color: #ff8c8c; }
+
+        .math-numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            max-width: 280px;
+            margin: 18px auto 0;
+        }
+        .num-key {
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 11px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background 0.14s ease, transform 0.1s ease;
+        }
+        .num-key:hover { background: rgba(97, 247, 189, 0.2); transform: translateY(-1px); }
     </style>
+    @include('student.partials.theme-background', [
+        'patternThemeKey' => 'mathematics',
+        'patternColor' => '#61F7BD',
+        'patternDarkMode' => true,
+    ])
 </head>
 
 <body>
@@ -484,6 +528,7 @@
                 <!-- QUESTION AREA -->
 
                 <div class="question-box" id="gameArea">
+                    <div class="math-progress-dots" id="mathProgressDots" aria-hidden="true"></div>
                     <div class="question-number">
                         Question <span id="questionNumber">1</span>
                     </div>
@@ -500,6 +545,21 @@
                         class="answer-input"
                         placeholder="Enter your answer"
                         autocomplete="off">
+
+                    <div class="math-numpad" aria-label="Interactive number pad">
+                        <button type="button" class="num-key" data-key="7">7</button>
+                        <button type="button" class="num-key" data-key="8">8</button>
+                        <button type="button" class="num-key" data-key="9">9</button>
+                        <button type="button" class="num-key" data-key="4">4</button>
+                        <button type="button" class="num-key" data-key="5">5</button>
+                        <button type="button" class="num-key" data-key="6">6</button>
+                        <button type="button" class="num-key" data-key="1">1</button>
+                        <button type="button" class="num-key" data-key="2">2</button>
+                        <button type="button" class="num-key" data-key="3">3</button>
+                        <button type="button" class="num-key" data-key="-">−</button>
+                        <button type="button" class="num-key" data-key="0">0</button>
+                        <button type="button" class="num-key" data-key="back">⌫</button>
+                    </div>
 
                     <button
                         type="button"
@@ -657,11 +717,44 @@
         |--------------------------------------------------------------------------
         */
 
+        const dotsContainer = document.getElementById('mathProgressDots');
+        const dotStates = Array(totalQuestions).fill('');
+
+        function renderDots() {
+            if (!dotsContainer) return;
+            dotsContainer.replaceChildren();
+            for (let i = 0; i < totalQuestions; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'math-dot';
+                if (dotStates[i] === 'correct') dot.classList.add('is-correct');
+                else if (dotStates[i] === 'wrong') dot.classList.add('is-wrong');
+                else if (i === currentQuestionIndex) dot.classList.add('is-current');
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        document.querySelectorAll('.num-key').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const k = btn.dataset.key;
+                if (k === 'back') {
+                    answerElement.value = answerElement.value.slice(0, -1);
+                } else if (k === '-') {
+                    answerElement.value = answerElement.value.startsWith('-')
+                        ? answerElement.value.slice(1)
+                        : '-' + answerElement.value;
+                } else {
+                    answerElement.value += k;
+                }
+                answerElement.focus();
+            });
+        });
+
         function generateQuestion() {
 
             const question = taskQuestions[currentQuestionIndex];
             currentAnswer = String(question.answer).trim();
             questionElement.textContent = question.question;
+            renderDots();
 
 
             questionNumberElement.textContent =
@@ -713,6 +806,7 @@
                 score += 10;
 
                 streak++;
+                dotStates[currentQuestionIndex] = 'correct';
 
                 feedbackElement.textContent =
                     '✓ Correct! +10 points';
@@ -723,6 +817,7 @@
             } else {
 
                 streak = 0;
+                dotStates[currentQuestionIndex] = 'wrong';
 
                 feedbackElement.textContent =
                     `✗ Wrong! Correct answer was ${currentAnswer}`;
@@ -731,6 +826,7 @@
                     'feedback wrong';
 
             }
+            renderDots();
 
 
             scoreElement.textContent =

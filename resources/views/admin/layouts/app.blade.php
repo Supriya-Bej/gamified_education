@@ -604,7 +604,7 @@
 
                 <span>Feedback</span>
 
-                @php $unreadFeedback = \App\Models\Feedback::where('status', 'new')->count(); @endphp
+                @php $unreadFeedback = \App\Models\Feedback::whereNull('admin_hidden_at')->where('status', 'new')->count(); @endphp
                 @if($unreadFeedback > 0)
                 <span class="badge text-bg-danger ms-auto">{{ $unreadFeedback }}</span>
                 @endif

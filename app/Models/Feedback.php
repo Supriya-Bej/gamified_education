@@ -8,7 +8,14 @@ class Feedback extends Model
 {
     protected $table = 'feedbacks';
 
-    protected $fillable = ['user_id', 'category', 'rating', 'message', 'status'];
+    protected $fillable = [
+        'user_id',
+        'category',
+        'rating',
+        'message',
+        'status',
+        'admin_hidden_at',
+    ];
 
     public function student()
     {

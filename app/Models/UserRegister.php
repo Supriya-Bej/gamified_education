@@ -18,6 +18,7 @@ class UserRegister extends Authenticatable
         'password',
         'role',
         'profile_picture',
+        'character_style',
     ];
 
     protected $hidden = [

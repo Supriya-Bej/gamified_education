@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use App\Models\StudentPreference;
 use App\Models\StudentBadge;
 
@@ -58,13 +59,11 @@ class StudentProfileController extends Controller
     {
         $user = Auth::guard('student')->user();
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-
-            'email' => 'required|email|max:255',
-
-            'profile_picture' =>
-            'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'character_style' => ['required', Rule::in(['girl', 'boy', 'neutral'])],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
 
@@ -74,8 +73,9 @@ class StudentProfileController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $user->name = $request->name;
-        $user->email = $request->email;
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        $user->character_style = $validated['character_style'];
 
 
         /*
