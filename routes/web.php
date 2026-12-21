@@ -154,9 +154,16 @@ Route::middleware([
     Route::post('/student/feedback', [StudentFeedbackController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('student.feedback.store');
+
+    Route::delete('/student/feedback/{feedback}', [StudentFeedbackController::class, 'destroy'])
+        ->name('student.feedback.destroy');
 });
 // Logout
 Route::post('/student/logout', [UserController::class, 'logoutUser'])->name('logout-user');
+
+
+
+
 
 // ADMIN AUTHENTICATION
 Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
@@ -167,6 +174,7 @@ Route::post('/admin/login', [AdminAuthController::class, 'login'])
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->name('admin.logout');
+
 
 // ===============================
 // ADMIN PANEL

@@ -18,6 +18,7 @@ use App\Models\StudentPreference;
 use App\Models\StudentProgress;
 use App\Models\Topic;
 use App\Models\UserRegister;
+use App\Services\CodingGameChallenge;
 use App\Services\GeminiService;
 use App\Services\LearningMaterialProgressionService;
 use Database\Seeders\BadgeSeeder;
@@ -102,6 +103,7 @@ class StudentPlayableTasksTest extends TestCase
             ['coding', 'chess', 'art', 'music'],
             array_column($tasks, 'category')
         );
+        $this->assertSame('circle', $tasks[2]['game_data']['drawing_target']);
         $this->assertSame(
             Game::query()->whereIn('game_type', [
                 'creative_coding',
@@ -187,6 +189,14 @@ class StudentPlayableTasksTest extends TestCase
             'technology_quiz',
             'general_knowledge_quiz',
         ];
+        $gameModes = [
+            'science_quiz' => 'science',
+            'sports_quiz' => 'sports',
+            'reading_quiz' => 'reading',
+            'puzzles_quiz' => 'puzzles',
+            'technology_quiz' => 'technology',
+            'general_knowledge_quiz' => 'gk',
+        ];
 
         foreach ($quizEngines as $gameType) {
             $game = Game::query()->where('game_type', $gameType)->firstOrFail();
@@ -214,7 +224,8 @@ class StudentPlayableTasksTest extends TestCase
                 ->get(route('student.game.play', $task))
                 ->assertOk()
                 ->assertSee($game->name)
-                ->assertSee('Which star is closest to Earth?');
+                ->assertSee('Which star is closest to Earth?')
+                ->assertSee('data-game-mode="'.$gameModes[$gameType].'"', false);
 
             $this->postJson(route('student.game.complete', $task), [
                 'answers' => ['The Sun'],
@@ -223,6 +234,87 @@ class StudentPlayableTasksTest extends TestCase
                 'xp_earned' => 20,
             ]);
         }
+    }
+
+    public function test_art_fallback_quests_rotate_drawing_targets_and_gemini_checks_the_selected_target(): void
+    {
+        Http::fake(function (ClientRequest $request) {
+            $prompt = $request['contents'][0]['parts'][0]['text'] ?? '';
+            if (str_contains($prompt, "checking a student's drawing")) {
+                return Http::response([
+                    'candidates' => [[
+                        'content' => [
+                            'parts' => [[
+                                'text' => json_encode([
+                                    'matches' => true,
+                                    'confidence' => 90,
+                                    'feedback' => 'Your triangle follows the guide.',
+                                ], JSON_THROW_ON_ERROR),
+                            ]],
+                        ],
+                    ]],
+                ]);
+            }
+
+            return Http::response([], 503);
+        });
+
+        $gemini = app(GeminiService::class);
+        $firstQuest = $gemini->generateTasks(
+            ['Art'],
+            'Practice drawing',
+            'beginner',
+            1
+        )['tasks'][0];
+        $nextQuest = $gemini->generateTasks(
+            ['Art'],
+            'Practice drawing',
+            'beginner',
+            1,
+            ['art_color_theory' => ['First art quest']]
+        )['tasks'][0];
+
+        $this->assertSame('circle', $firstQuest['game_data']['drawing_target']);
+        $this->assertSame('triangle', $nextQuest['game_data']['drawing_target']);
+
+        $student = $this->studentWithInterests(['Art']);
+        $game = Game::query()->where('game_type', 'art_color_theory')->firstOrFail();
+        $task = LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $game->id,
+            'game_type' => $game->game_type,
+            'title' => $nextQuest['title'],
+            'description' => $nextQuest['description'],
+            'category' => $game->category,
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'status' => 'pending',
+            'game_data' => $nextQuest['game_data'],
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.game.play', $task))
+            ->assertOk()
+            ->assertSee('Draw one closed triangle around the guide.')
+            ->assertSee('M450 105 L560 295 L340 295 Z');
+
+        $drawingBytes = "\xFF\xD8\xFF\x00\xFE\x80";
+        $this->actingAs($student, 'student')
+            ->postJson(route('student.game.complete', $task), [
+                'answers' => array_column($nextQuest['game_data']['questions'], 'answer'),
+                'drawing_image' => $this->drawingImage($drawingBytes),
+            ])
+            ->assertOk()
+            ->assertJson(['passed' => true, 'drawing_correct' => true]);
+
+        Http::assertSent(fn (ClientRequest $request) => str_contains(
+            $request['contents'][0]['parts'][0]['text'],
+            'dashed triangle target'
+        ) && str_contains(
+            $request['contents'][0]['parts'][0]['text'],
+            'approximate triangle'
+        ) && ($request['contents'][0]['parts'][1]['inline_data']['data'] ?? null)
+            === base64_encode($drawingBytes));
     }
 
     public function test_admin_add_game_creates_an_engine_linked_library_entry(): void
@@ -340,6 +432,31 @@ class StudentPlayableTasksTest extends TestCase
 
     public function test_art_and_music_games_render_and_are_graded_by_the_server(): void
     {
+        $drawingReview = function (bool $matches): array {
+            return [
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode([
+                                'matches' => $matches,
+                                'confidence' => $matches ? 88 : 25,
+                                'feedback' => $matches
+                                    ? 'Your circle is close to the guide.'
+                                    : 'Try a rounder circle near the guide.',
+                            ], JSON_THROW_ON_ERROR),
+                        ]],
+                    ],
+                ]],
+            ];
+        };
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push($drawingReview(true))
+                ->push($drawingReview(false))
+                ->push($drawingReview(false))
+                ->push($drawingReview(true)),
+        ]);
+
         $student = $this->studentWithInterests(['Art', 'Music']);
         $taskCases = [
             ['game_type' => 'art_color_theory', 'data' => $this->artTask(), 'view' => 'COLOR THEORY QUEST'],
@@ -361,19 +478,26 @@ class StudentPlayableTasksTest extends TestCase
                 'game_data' => $case['data']['game_data'],
             ]);
 
-            $this->actingAs($student, 'student')
+            $playResponse = $this->actingAs($student, 'student')
                 ->get(route('student.game.play', $task))
                 ->assertOk()
                 ->assertSee($case['view'])
                 ->assertSee($case['data']['game_data']['questions'][0]['question']);
+            if ($case['game_type'] === 'art_color_theory') {
+                $playResponse->assertSee('Draw one closed, round circle');
+            }
 
             $wrongAnswers = array_fill(
                 0,
                 count($case['data']['game_data']['questions']),
                 'incorrect answer'
             );
+            $wrongSubmission = ['answers' => $wrongAnswers];
+            if ($case['game_type'] === 'art_color_theory') {
+                $wrongSubmission['drawing_image'] = $this->drawingImage('near-circle');
+            }
             $this->actingAs($student, 'student')
-                ->postJson(route('student.game.complete', $task), ['answers' => $wrongAnswers])
+                ->postJson(route('student.game.complete', $task), $wrongSubmission)
                 ->assertOk()
                 ->assertJson([
                     'success' => true,
@@ -383,18 +507,96 @@ class StudentPlayableTasksTest extends TestCase
             $this->assertSame('pending', $task->fresh()->status);
 
             $correctAnswers = array_column($case['data']['game_data']['questions'], 'answer');
-            $this->actingAs($student, 'student')
-                ->postJson(route('student.game.complete', $task), ['answers' => $correctAnswers])
+            $submission = ['answers' => $correctAnswers];
+            if ($case['game_type'] === 'art_color_theory') {
+                $this->actingAs($student, 'student')
+                    ->postJson(route('student.game.complete', $task), $submission)
+                    ->assertUnprocessable();
+                $this->actingAs($student, 'student')
+                    ->postJson(route('student.game.complete', $task), $submission + [
+                        'drawing_image' => $this->drawingImage('line'),
+                    ])
+                    ->assertOk()
+                    ->assertJson([
+                        'success' => true,
+                        'passed' => false,
+                        'drawing_correct' => false,
+                        'xp_earned' => 0,
+                    ]);
+                $this->assertSame('pending', $task->fresh()->status);
+
+                $this->actingAs($student, 'student')
+                    ->postJson(route('student.game.complete', $task), $submission + [
+                        'drawing_image' => $this->drawingImage('off-target'),
+                    ])
+                    ->assertOk()
+                    ->assertJson([
+                        'passed' => false,
+                        'drawing_correct' => false,
+                        'xp_earned' => 0,
+                    ]);
+                $this->assertSame('pending', $task->fresh()->status);
+
+                $submission['drawing_image'] = $this->drawingImage('near-circle');
+            }
+
+            $completionResponse = $this->actingAs($student, 'student')
+                ->postJson(route('student.game.complete', $task), $submission)
                 ->assertOk()
                 ->assertJson([
                     'success' => true,
                     'passed' => true,
                     'xp_earned' => 20,
                 ]);
+            if ($case['game_type'] === 'art_color_theory') {
+                $completionResponse->assertJson(['drawing_correct' => true]);
+            }
             $this->assertSame('completed', $task->fresh()->status);
         }
 
+        Http::assertSentCount(4);
+        Http::assertSent(fn (ClientRequest $request) => str_contains(
+            $request->url(),
+            'generativelanguage.googleapis.com'
+        ));
+
         $this->assertSame(40, (int) StudentProgress::where('user_id', $student->id)->value('total_xp'));
+    }
+
+    public function test_art_drawing_awards_no_xp_when_gemini_verification_is_unavailable(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([], 503),
+        ]);
+
+        $student = $this->studentWithInterests(['Art']);
+        $game = Game::query()->where('game_type', 'art_color_theory')->firstOrFail();
+        $task = LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $game->id,
+            'game_type' => $game->game_type,
+            'title' => 'Draw a circle',
+            'description' => 'Draw the target circle.',
+            'category' => 'art',
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'status' => 'pending',
+            'game_data' => $this->artTask()['game_data'],
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->postJson(route('student.game.complete', $task), [
+                'answers' => array_column($this->artTask()['game_data']['questions'], 'answer'),
+                'drawing_image' => $this->drawingImage('near-circle'),
+            ])
+            ->assertStatus(503)
+            ->assertJson([
+                'success' => false,
+                'message' => 'The drawing could not be checked right now. Please try again in a moment.',
+            ]);
+
+        $this->assertSame('pending', $task->fresh()->status);
+        $this->assertSame(0, (int) StudentProgress::where('user_id', $student->id)->value('total_xp'));
     }
 
     public function test_dashboard_generates_quests_for_art_and_music_interests(): void
@@ -579,6 +781,62 @@ class StudentPlayableTasksTest extends TestCase
         }
     }
 
+    public function test_art_dashboard_keeps_its_character_without_animated_paint_splashes(): void
+    {
+        $student = $this->studentWithInterests(['Art']);
+        $preference = $student->preferences;
+        $aiProfile = $preference->ai_profile;
+        $aiProfile['visual_theme'] = 'creative';
+        $aiProfile['dashboard_title'] = 'The Art Studio';
+        $preference->update(['ai_profile' => $aiProfile]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('class="theme-creative ', false)
+            ->assertSee('id="guideInteractiveStage"', false)
+            ->assertSee('body:not(.theme-music) .guide-stage', false)
+            ->assertDontSee('<span class="guide-flight-symbol">', false)
+            ->assertDontSee('guide-paint-splash')
+            ->assertDontSee('paint-spread');
+    }
+
+    public function test_character_animation_and_floating_symbols_are_reserved_for_music(): void
+    {
+        Http::fake([
+            '*' => Http::response([], 503),
+        ]);
+
+        $codingStudent = $this->studentWithInterests(['Coding']);
+        $codingProfile = $codingStudent->preferences->ai_profile;
+        $codingProfile['visual_theme'] = 'coding';
+        $codingProfile['dashboard_title'] = 'The Code Forge';
+        $codingStudent->preferences->update(['ai_profile' => $codingProfile]);
+
+        $this->actingAs($codingStudent, 'student')
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('class="theme-coding ', false)
+            ->assertSee('id="guideInteractiveStage"', false)
+            ->assertSee('body:not(.theme-music) .guide-stage', false)
+            ->assertDontSee('<span class="guide-flight-symbol">', false)
+            ->assertDontSee('class="guide-mouth-sing"', false);
+
+        $musicStudent = $this->studentWithInterests(['Music']);
+        $musicProfile = $musicStudent->preferences->ai_profile;
+        $musicProfile['visual_theme'] = 'music';
+        $musicProfile['dashboard_title'] = 'The Music Room';
+        $musicStudent->preferences->update(['ai_profile' => $musicProfile]);
+
+        $this->actingAs($musicStudent, 'student')
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('class="theme-music ', false)
+            ->assertSee('class="guide-stage guide-stage-music', false)
+            ->assertSee('class="guide-mouth-sing"', false)
+            ->assertSee('<span class="guide-flight-symbol">♫</span>', false);
+    }
+
     public function test_gemini_profile_prompt_requests_subject_specific_dashboard_icons(): void
     {
         Http::fake([
@@ -725,6 +983,8 @@ class StudentPlayableTasksTest extends TestCase
             ->get(route('student.game.play', $artTask))
             ->assertOk()
             ->assertSee('id="paintJars"', false)
+            ->assertSee('Digital Art Studio')
+            ->assertSee('id="artCanvas"', false)
             ->assertSee('data:image/svg+xml,', false);
 
         $musicGame = Game::query()->where('game_type', 'music_note_rhythm')->firstOrFail();
@@ -745,6 +1005,8 @@ class StudentPlayableTasksTest extends TestCase
             ->get(route('student.game.play', $musicTask))
             ->assertOk()
             ->assertSee('id="pianoKeys"', false)
+            ->assertSee('Beat Match · Rhythm Challenge')
+            ->assertSee('id="rhythmTapButton"', false)
             ->assertSee('data:image/svg+xml,', false);
     }
 
@@ -887,6 +1149,13 @@ class StudentPlayableTasksTest extends TestCase
             1,
             ['creative_coding' => [$firstRound['title'], $secondRound['title']]]
         )['tasks'][0];
+        $fourthRound = app(GeminiService::class)->generateTasks(
+            ['Coding'],
+            'Practice coding',
+            'beginner',
+            1,
+            ['creative_coding' => [$firstRound['title'], $secondRound['title'], $thirdRound['title']]]
+        )['tasks'][0];
 
         $this->assertCount(1, $codingGame);
         $this->assertSame('creative_coding', $firstRound['game_type']);
@@ -895,6 +1164,12 @@ class StudentPlayableTasksTest extends TestCase
         $this->assertSame('Circle Orbit - Round 1', $firstRound['title']);
         $this->assertSame('Pixel Garden - Round 2', $secondRound['title']);
         $this->assertSame('Mirror Mosaic - Round 3', $thirdRound['title']);
+        $this->assertSame('block_builder', $firstRound['game_data']['coding_mode']);
+        $this->assertSame('loop_sprint', $secondRound['game_data']['coding_mode']);
+        $this->assertSame('bug_hunt', $thirdRound['game_data']['coding_mode']);
+        $this->assertSame('pixel_grid', $fourthRound['game_data']['coding_mode']);
+        $this->assertStringContainsString('fillRekt', $thirdRound['game_data']['starter_code']);
+        $this->assertStringContainsString('for (let row', $fourthRound['game_data']['starter_code']);
         $this->assertNotSame(
             $firstRound['game_data']['challenges'],
             $secondRound['game_data']['challenges']
@@ -2450,6 +2725,74 @@ class StudentPlayableTasksTest extends TestCase
         $this->assertSame('completed', $task->fresh()->status);
     }
 
+    public function test_loop_sprint_renders_its_own_game_and_requires_a_loop_to_earn_xp(): void
+    {
+        $this->assertFalse(CodingGameChallenge::submissionPasses(
+            'ctx.fillRect(10, 10, 20, 20);',
+            'loop_sprint'
+        ));
+        $this->assertTrue(CodingGameChallenge::submissionPasses(
+            'ctx.fillRect(10, 10, 20, 20); for (let i = 0; i < 2; i++) {}',
+            'loop_sprint'
+        ));
+        $this->assertFalse(CodingGameChallenge::submissionPasses(
+            'ctx.fillRekt(10, 10, 20, 20);',
+            'bug_hunt'
+        ));
+        $this->assertTrue(CodingGameChallenge::submissionPasses(
+            'ctx.fillRect(10, 10, 20, 20);',
+            'bug_hunt'
+        ));
+        $this->assertFalse(CodingGameChallenge::submissionPasses(
+            'for (;;) {} ctx.fillRect(0, 0, 1, 1);',
+            'pixel_grid'
+        ));
+        $this->assertTrue(CodingGameChallenge::submissionPasses(
+            'for (;;) { for (;;) { ctx.fillRect(0, 0, 1, 1); } }',
+            'pixel_grid'
+        ));
+
+        $student = $this->studentWithInterests(['Coding']);
+        $game = Game::query()->where('game_type', 'creative_coding')->firstOrFail();
+        $task = LearningTask::create([
+            'user_id' => $student->id,
+            'game_id' => $game->id,
+            'game_type' => 'creative_coding',
+            'title' => 'Loop Sprint',
+            'description' => 'Repeat a drawing instruction with a loop.',
+            'category' => 'coding',
+            'difficulty' => 'beginner',
+            'xp' => 20,
+            'status' => 'pending',
+            'game_data' => [
+                'coding_mode' => 'loop_sprint',
+                'instructions' => 'Write a loop that draws a repeated pattern.',
+                'starter_code' => 'ctx.clearRect(0, 0, canvas.width, canvas.height);',
+                'challenges' => ['Use a loop to draw shapes.'],
+            ],
+        ]);
+
+        $this->actingAs($student, 'student')
+            ->get(route('student.game.play', $task))
+            ->assertOk()
+            ->assertSee('Loop Sprint')
+            ->assertSee('Repeat a drawing instruction with a loop');
+
+        $this->actingAs($student, 'student')
+            ->postJson(route('student.game.complete', $task), [
+                'code' => 'ctx.fillRect(10, 10, 20, 20);',
+            ])
+            ->assertOk()
+            ->assertJson(['passed' => false, 'xp_earned' => 0]);
+
+        $this->actingAs($student, 'student')
+            ->postJson(route('student.game.complete', $task), [
+                'code' => 'for (let i = 0; i < 4; i++) { ctx.fillRect(i * 20, 10, 10, 10); }',
+            ])
+            ->assertOk()
+            ->assertJson(['passed' => true, 'xp_earned' => 20]);
+    }
+
     public function test_recommendations_chat_is_authenticated_and_personalized(): void
     {
         Http::fake([
@@ -2655,7 +2998,9 @@ class StudentPlayableTasksTest extends TestCase
 
         $this->get(route('student.game.play', $task))
             ->assertOk()
-            ->assertSee($this->codingTask()['game_data']['instructions']);
+            ->assertSee($this->codingTask()['game_data']['instructions'])
+            ->assertSee('Visual code builder')
+            ->assertSee('data-add-block="repeat"', false);
         $this->postJson(route('student.game.complete', $task), [
             'code' => 'ctx.fillRect(10, 10, 20, 20);',
         ])->assertOk()->assertJson([
@@ -3002,6 +3347,11 @@ class StudentPlayableTasksTest extends TestCase
         ];
     }
 
+    private function drawingImage(string $marker): string
+    {
+        return 'data:image/jpeg;base64,'.base64_encode($marker);
+    }
+
     private function musicTask(): array
     {
         return [
@@ -3022,6 +3372,69 @@ class StudentPlayableTasksTest extends TestCase
                 ],
             ],
         ];
+    }
+
+    public function test_dashboard_renders_lifelike_interest_character_only_on_dashboard(): void
+    {
+        $cases = [
+            ['Chess', 'guide-chess-scene', 'guide-chess-knight'],
+            ['Science', 'guide-science-lab', 'guide-bubble'],
+            ['Environment', 'guide-eco-plant', 'guide-leaf-sway'],
+            ['Art', 'guide-canvas', 'guide-canvas-stroke'],
+        ];
+
+        foreach ($cases as [$interest, $propClass, $animClass]) {
+            $student = $this->studentWithInterests([$interest]);
+
+            $dashboard = $this->actingAs($student, 'student')
+                ->get(route('student.dashboard'))
+                ->assertOk();
+
+            $dashboard->assertSee('id="guideInteractiveStage"', false);
+            $dashboard->assertSee('id="guideSpeechBubble"', false);
+            $dashboard->assertSee($propClass, false);
+            $dashboard->assertSee($animClass, false);
+        }
+
+        $profileStudent = $this->studentWithInterests(['Chess']);
+        foreach (['student.profile', 'student.badges', 'student.progress'] as $routeName) {
+            $page = $this->actingAs($profileStudent, 'student')
+                ->get(route($routeName))
+                ->assertOk();
+
+            $page->assertDontSee('id="guideInteractiveStage"', false);
+            $page->assertDontSee('class="guide-stage', false);
+        }
+    }
+
+    public function test_unique_theme_aware_chatbot_renders_and_handles_quiz_mode_offline(): void
+    {
+        config(['services.gemini.api_key' => null]);
+
+        $student = $this->studentWithInterests(['Coding']);
+
+        $dashboard = $this->actingAs($student, 'student')
+            ->get(route('student.dashboard'))
+            ->assertOk();
+
+        $dashboard->assertSee('CODE SPRITE');
+        $dashboard->assertSee('id="ecoHelpModes"', false);
+        $dashboard->assertSee('Quiz Me');
+        $dashboard->assertSee('Explain Simply');
+        $dashboard->assertSee('XP Coach');
+
+        $chatResponse = $this->actingAs($student, 'student')
+            ->postJson(route('student.help-chat'), [
+                'message' => '[Mode: Quiz] Quiz me on coding fundamentals!',
+                'history' => [],
+            ])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'mode' => 'offline',
+            ]);
+
+        $this->assertStringContainsString('Coding Quick Challenge', (string) $chatResponse->json('reply'));
     }
 
     private function mathTask(): array

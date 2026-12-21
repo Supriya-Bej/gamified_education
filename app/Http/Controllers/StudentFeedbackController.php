@@ -36,4 +36,17 @@ class StudentFeedbackController extends Controller
             ->route('student.feedback')
             ->with('success', 'Thank you! Your feedback was sent to the admin.');
     }
+
+    public function destroy(Feedback $feedback)
+    {
+        $ownedFeedback = Feedback::query()
+            ->where('user_id', Auth::guard('student')->id())
+            ->findOrFail($feedback->id);
+
+        $ownedFeedback->delete();
+
+        return redirect()
+            ->route('student.feedback')
+            ->with('success', 'Your feedback was deleted.');
+    }
 }

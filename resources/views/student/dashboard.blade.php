@@ -1526,33 +1526,103 @@
             position: relative;
             z-index: 2;
             isolation: isolate;
-            width: 220px;
+            width: 244px;
             max-width: 100%;
-            margin: 0 auto 8px;
+            margin: 0 auto 10px;
+            padding-top: 26px;
+            cursor: pointer;
+            outline: none;
+            user-select: none;
+            transition: transform .25s ease;
         }
 
-        .guide-stage::before {
+        .guide-stage:hover,
+        .guide-stage:focus-visible {
+            transform: translateY(-3px);
+        }
+
+        .guide-stage:focus-visible .guide-stage-ring {
+            box-shadow: 0 0 0 3px var(--secondary), 0 0 32px var(--glow);
+        }
+
+        .guide-stage-ring {
             position: absolute;
             z-index: -1;
-            top: 34px;
+            top: 46px;
             left: 50%;
-            width: 176px;
-            height: 176px;
+            width: 194px;
+            height: 194px;
             border: 1px solid var(--border);
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 25%, var(--surface-alt), var(--surface));
-            box-shadow: 0 0 30px var(--glow);
-            content: "";
+            background:
+                radial-gradient(circle at 30% 25%, var(--surface-alt), var(--surface)),
+                radial-gradient(circle at 75% 75%, var(--glow), transparent 65%);
+            box-shadow: 0 0 34px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .14);
             transform: translateX(-50%);
+            transition: box-shadow .25s ease, transform .25s ease;
+        }
+
+        .guide-stage.is-cheering .guide-stage-ring {
+            box-shadow: 0 0 46px var(--glow), 0 0 0 2px var(--secondary);
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        .guide-speech-bubble {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 236px;
+            margin: 0 auto 4px;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--surface);
+            color: var(--text-main);
+            font-size: .74rem;
+            font-weight: 700;
+            line-height: 1.25;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, .22);
+            animation: guide-speech-float 3.6s ease-in-out infinite;
+        }
+
+        .guide-speech-bubble::after {
+            content: "";
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            width: 9px;
+            height: 9px;
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            transform: translateX(-50%) rotate(45deg);
+        }
+
+        .guide-speech-badge {
+            display: inline-grid;
+            place-items: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--glow);
+            font-size: .74rem;
+            flex-shrink: 0;
         }
 
         .guide-illustration {
             display: block;
-            width: 210px;
+            width: 232px;
             max-width: 100%;
             margin: 0 auto;
             overflow: visible;
-            filter: drop-shadow(0 10px 18px var(--glow));
+            filter: drop-shadow(0 12px 20px var(--glow));
+        }
+
+        .guide-shadow {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-shadow-pulse 2.4s ease-in-out infinite;
         }
 
         .guide-bob {
@@ -1561,10 +1631,47 @@
             animation: guide-bob 2.4s ease-in-out infinite;
         }
 
+        .guide-stage.is-cheering .guide-bob {
+            animation: guide-cheer-hop .55s cubic-bezier(.22, 1, .36, 1) 2;
+        }
+
+        .guide-head {
+            transform-box: view-box;
+            transform-origin: 110px 104px;
+            animation: guide-head-tilt 4.2s ease-in-out infinite;
+        }
+
+        .guide-stage-reading .guide-head,
+        .guide-stage-chess .guide-head {
+            animation: guide-read-head 3.8s ease-in-out infinite;
+        }
+
+        .guide-stage-music .guide-head {
+            animation: guide-music-nod .68s ease-in-out infinite alternate;
+        }
+
+        .guide-eye {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-eye-blink 4.4s ease-in-out infinite;
+        }
+
+        .guide-mouth-sing {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-sing .68s ease-in-out infinite alternate;
+        }
+
         .guide-arm-work {
             transform-box: view-box;
             transform-origin: 138px 128px;
-            animation: guide-work 1.1s ease-in-out infinite;
+            animation: guide-work 1.15s ease-in-out infinite;
+        }
+
+        .guide-arm-left {
+            transform-box: view-box;
+            transform-origin: 82px 128px;
+            animation: guide-arm-balance 2.2s ease-in-out infinite alternate;
         }
 
         .guide-stage-music .guide-arm-work {
@@ -1573,19 +1680,52 @@
 
         .guide-stage-art .guide-arm-work,
         .guide-stage-creative .guide-arm-work {
-            animation: guide-paint .65s ease-in-out infinite alternate;
+            animation: guide-paint .7s ease-in-out infinite alternate;
         }
 
-        .guide-stage-coding .guide-arm-work {
-            animation: guide-type .24s ease-in-out infinite alternate;
+        .guide-stage-coding .guide-arm-work,
+        .guide-stage-technology .guide-arm-work {
+            animation: guide-type .22s ease-in-out infinite alternate;
         }
 
-        .guide-stage-reading .guide-arm-work {
-            animation: guide-reading 1.5s ease-in-out infinite;
+        .guide-stage-coding .guide-arm-left,
+        .guide-stage-technology .guide-arm-left {
+            animation: guide-type-left .24s ease-in-out infinite alternate-reverse;
+        }
+
+        .guide-stage-reading .guide-arm-work,
+        .guide-stage-history .guide-arm-work {
+            animation: guide-reading 1.8s ease-in-out infinite;
         }
 
         .guide-stage-sports .guide-arm-work {
             animation: guide-sport .42s ease-in-out infinite alternate;
+        }
+
+        .guide-stage-chess .guide-arm-work {
+            transform-origin: 136px 128px;
+            animation: guide-chess-reach 2.6s ease-in-out infinite;
+        }
+
+        .guide-stage-science .guide-arm-work {
+            transform-origin: 136px 128px;
+            animation: guide-flask-swirl 1.1s ease-in-out infinite;
+        }
+
+        .guide-stage-mathematics .guide-arm-work {
+            transform-origin: 136px 128px;
+            animation: guide-chalk-write .9s ease-in-out infinite alternate;
+        }
+
+        .guide-stage-environment .guide-arm-work {
+            transform-origin: 136px 128px;
+            animation: guide-water-pour 2.4s ease-in-out infinite;
+        }
+
+        .guide-stage-puzzles .guide-arm-work,
+        .guide-stage-gaming .guide-arm-work {
+            transform-origin: 136px 128px;
+            animation: guide-cube-tilt .95s ease-in-out infinite alternate;
         }
 
         .guide-stage-sports .guide-soccer-ball {
@@ -1597,7 +1737,71 @@
         .guide-stage-sports .guide-leg-kick {
             transform-box: view-box;
             transform-origin: 118px 178px;
-            animation: guide-kick .65s ease-in-out infinite alternate;
+            animation: guide-kick .52s ease-in-out infinite alternate;
+        }
+
+        .guide-foot-tap {
+            transform-box: fill-box;
+            transform-origin: left center;
+            animation: guide-foot-tap .34s ease-in-out infinite alternate;
+        }
+
+        .guide-chess-knight {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-chess-move 2.6s ease-in-out infinite;
+        }
+
+        .guide-tech-gear {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-gear-spin 5s linear infinite;
+        }
+
+        .guide-bubble {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-bubble-rise 1.9s ease-in-out infinite;
+        }
+
+        .guide-bubble-2 {
+            animation-delay: .65s;
+        }
+
+        .guide-bubble-3 {
+            animation-delay: 1.25s;
+        }
+
+        .guide-leaf-sway {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: guide-leaf-sway 2.2s ease-in-out infinite alternate;
+        }
+
+        .guide-water-drop {
+            animation: guide-drop-fall 1.2s ease-in infinite;
+        }
+
+        .guide-water-drop-2 {
+            animation-delay: .45s;
+        }
+
+        .guide-compass-needle {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-compass-swing 2.8s ease-in-out infinite alternate;
+        }
+
+        .guide-chart-bar {
+            transform-box: fill-box;
+            transform-origin: bottom center;
+            animation: guide-chart-pulse 2s ease-in-out infinite alternate;
+        }
+
+        .guide-float-note {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: guide-thought 2.2s ease-in-out infinite;
         }
 
         .guide-book-page {
@@ -1619,20 +1823,29 @@
         .guide-thought-icon {
             position: absolute;
             display: grid;
-            width: 32px;
-            height: 32px;
+            width: 30px;
+            height: 30px;
             place-items: center;
-            border: 1px solid rgba(255, 255, 255, .7);
+            border: 1px solid rgba(255, 255, 255, .42);
             border-radius: 50%;
             background: var(--surface);
-            box-shadow: 0 4px 12px rgba(15, 23, 42, .16);
-            font-size: 1rem;
+            color: var(--secondary);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, .2);
+            font-size: .92rem;
             animation: guide-thought 2.6s ease-in-out infinite;
         }
 
-        .guide-thought-idea { top: 43px; left: 2px; color: #F59E0B; }
-        .guide-thought-problem { top: 8px; right: 24px; color: #EF4444; animation-delay: .45s; }
-        .guide-thought-solution { top: 91px; right: -3px; color: #10B981; animation-delay: .9s; }
+        .guide-thought-idea { top: 56px; left: 2px; color: #F59E0B; }
+        .guide-thought-problem { top: 30px; right: 16px; color: #EF4444; animation-delay: .45s; }
+        .guide-thought-solution { top: 108px; right: -4px; color: #10B981; animation-delay: .9s; }
+
+        .guide-stage-hint {
+            margin-top: 2px;
+            font-size: .7rem;
+            color: var(--text-muted);
+            letter-spacing: .03em;
+            opacity: .88;
+        }
 
         .guide-guitar {
             transform-box: fill-box;
@@ -1641,11 +1854,11 @@
 
         .guide-canvas-stroke {
             stroke-dasharray: 80;
-            animation: canvas-paint 1.8s ease-out forwards;
+            animation: canvas-paint 2.8s ease-in-out infinite alternate;
         }
 
-        .guide-canvas-stroke:nth-of-type(3) { animation-delay: .25s; }
-        .guide-canvas-stroke:nth-of-type(4) { animation-delay: .5s; }
+        .guide-canvas-stroke:nth-of-type(3) { animation-delay: .35s; }
+        .guide-canvas-stroke:nth-of-type(4) { animation-delay: .7s; }
 
         .guide-caption {
             max-width: 290px;
@@ -1691,30 +1904,6 @@
         .guide-flight-symbol:nth-child(4) { top: 45%; --fly-y: 12vh; animation-delay: 3.9s; }
         .guide-flight-symbol:nth-child(5) { top: 54%; --fly-y: -12vh; animation-delay: 5.2s; }
         .guide-flight-symbol:nth-child(6) { top: 63%; --fly-y: 5vh; animation-delay: 6.5s; }
-
-        .guide-paint-splash {
-            position: absolute;
-            left: 74%;
-            width: clamp(72px, 8vw, 112px);
-            height: clamp(28px, 3.5vw, 46px);
-            --fly-x: -70vw;
-            opacity: 0;
-            filter: drop-shadow(0 3px 8px rgba(15, 23, 42, .2));
-            animation: paint-spread 2.8s ease-out forwards;
-        }
-
-        .guide-paint-splash svg {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-
-        .guide-paint-splash:nth-child(1) { top: 21%; --fly-x: -10vw; --fly-y: -10vh; --paint-color: #F43F5E; --paint-accent: #FBBF24; animation-delay: 0s; }
-        .guide-paint-splash:nth-child(2) { top: 29%; --fly-x: -20vw; --fly-y: 9vh; --paint-color: #8B5CF6; --paint-accent: #22D3EE; animation-delay: 1.1s; }
-        .guide-paint-splash:nth-child(3) { top: 37%; --fly-x: -30vw; --fly-y: -6vh; --paint-color: #F59E0B; --paint-accent: #EC4899; animation-delay: 2.2s; }
-        .guide-paint-splash:nth-child(4) { top: 45%; --fly-x: -40vw; --fly-y: 13vh; --paint-color: #10B981; --paint-accent: #F43F5E; animation-delay: 3.3s; }
-        .guide-paint-splash:nth-child(5) { top: 53%; --fly-x: -50vw; --fly-y: -12vh; --paint-color: #3B82F6; --paint-accent: #FBBF24; animation-delay: 4.4s; }
-        .guide-paint-splash:nth-child(6) { top: 61%; --fly-x: -60vw; --fly-y: 6vh; --paint-color: #EC4899; --paint-accent: #34D399; animation-delay: 5.5s; }
 
         @keyframes guide-bob {
             0%, 100% { transform: translateY(0); }
@@ -1776,8 +1965,128 @@
         }
 
         @keyframes canvas-paint {
-            from { stroke-dashoffset: 80; }
-            to { stroke-dashoffset: 0; }
+            0%, 15% { stroke-dashoffset: 80; }
+            65%, 100% { stroke-dashoffset: 0; }
+        }
+
+        @keyframes guide-speech-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        @keyframes guide-shadow-pulse {
+            0%, 100% { transform: scaleX(1); opacity: .18; }
+            50% { transform: scaleX(.91); opacity: .12; }
+        }
+
+        @keyframes guide-cheer-hop {
+            0%, 100% { transform: translateY(0) scale(1); }
+            45% { transform: translateY(-13px) scale(1.03); }
+        }
+
+        @keyframes guide-head-tilt {
+            0%, 100% { transform: rotate(-2deg); }
+            50% { transform: rotate(3deg); }
+        }
+
+        @keyframes guide-read-head {
+            0%, 100% { transform: rotate(-2deg) translateY(0); }
+            50% { transform: rotate(4deg) translateY(2px); }
+        }
+
+        @keyframes guide-music-nod {
+            from { transform: rotate(-4deg) translateY(0); }
+            to { transform: rotate(4deg) translateY(2px); }
+        }
+
+        @keyframes guide-eye-blink {
+            0%, 44%, 49%, 93%, 100% { transform: scaleY(1); }
+            46.5%, 95.5% { transform: scaleY(.12); }
+        }
+
+        @keyframes guide-sing {
+            from { transform: scaleY(.75); }
+            to { transform: scaleY(1.22); }
+        }
+
+        @keyframes guide-arm-balance {
+            from { transform: rotate(-4deg); }
+            to { transform: rotate(5deg); }
+        }
+
+        @keyframes guide-type-left {
+            from { transform: rotate(-4deg) translateY(0); }
+            to { transform: rotate(3deg) translateY(2px); }
+        }
+
+        @keyframes guide-chess-reach {
+            0%, 100% { transform: rotate(0deg) translate(0, 0); }
+            35% { transform: rotate(-16deg) translate(-2px, -8px); }
+            65% { transform: rotate(8deg) translate(3px, 2px); }
+        }
+
+        @keyframes guide-chess-move {
+            0%, 15% { transform: translate(0, 0); }
+            40% { transform: translate(10px, -13px); }
+            65%, 85% { transform: translate(20px, -5px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        @keyframes guide-flask-swirl {
+            0%, 100% { transform: rotate(-8deg); }
+            50% { transform: rotate(10deg); }
+        }
+
+        @keyframes guide-bubble-rise {
+            0% { transform: translateY(4px) scale(.75); opacity: 0; }
+            30% { opacity: .95; }
+            100% { transform: translateY(-20px) scale(1.15); opacity: 0; }
+        }
+
+        @keyframes guide-chalk-write {
+            from { transform: rotate(-8deg) translate(0, 0); }
+            to { transform: rotate(8deg) translate(4px, -5px); }
+        }
+
+        @keyframes guide-water-pour {
+            0%, 100% { transform: rotate(0deg); }
+            45%, 65% { transform: rotate(-16deg); }
+        }
+
+        @keyframes guide-drop-fall {
+            0% { transform: translateY(0) scale(.85); opacity: 0; }
+            25% { opacity: .95; }
+            100% { transform: translateY(20px) scale(1); opacity: 0; }
+        }
+
+        @keyframes guide-leaf-sway {
+            from { transform: rotate(-5deg); }
+            to { transform: rotate(6deg); }
+        }
+
+        @keyframes guide-cube-tilt {
+            from { transform: rotate(-7deg) translateY(0); }
+            to { transform: rotate(8deg) translateY(-3px); }
+        }
+
+        @keyframes guide-gear-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes guide-foot-tap {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(-12deg); }
+        }
+
+        @keyframes guide-compass-swing {
+            from { transform: rotate(-18deg); }
+            to { transform: rotate(22deg); }
+        }
+
+        @keyframes guide-chart-pulse {
+            from { transform: scaleY(.78); }
+            to { transform: scaleY(1.06); }
         }
 
         @keyframes guide-flight {
@@ -1785,12 +2094,6 @@
             12% { opacity: .8; }
             85% { opacity: .65; }
             100% { transform: translate3d(var(--fly-x), var(--fly-y), 0) rotate(300deg) scale(1.15); opacity: 0; }
-        }
-
-        @keyframes paint-spread {
-            0% { transform: translate3d(0, 0, 0) scale(.2) rotate(0deg); opacity: 0; }
-            20% { opacity: .9; }
-            100% { transform: translate3d(var(--fly-x), var(--fly-y), 0) scale(1.1) rotate(35deg); opacity: .72; }
         }
 
         .interest-character {
@@ -1809,18 +2112,6 @@
                 --fly-x: -53vw;
             }
 
-            .guide-paint-splash {
-                left: 58%;
-                width: clamp(68px, 18vw, 94px);
-                height: 30px;
-            }
-
-            .guide-paint-splash:nth-child(1) { --fly-x: -8vw; }
-            .guide-paint-splash:nth-child(2) { --fly-x: -16vw; }
-            .guide-paint-splash:nth-child(3) { --fly-x: -24vw; }
-            .guide-paint-splash:nth-child(4) { --fly-x: -32vw; }
-            .guide-paint-splash:nth-child(5) { --fly-x: -40vw; }
-            .guide-paint-splash:nth-child(6) { --fly-x: -48vw; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1828,19 +2119,28 @@
                 display: none;
             }
 
-            .guide-paint-splash {
-                animation: none;
-                opacity: .72;
-                transform: translateX(var(--fly-x)) scale(1.1);
-            }
-
             .guide-bob,
+            .guide-head,
+            .guide-eye,
+            .guide-shadow,
+            .guide-speech-bubble,
+            .guide-mouth-sing,
             .guide-arm-work,
+            .guide-arm-left,
             .guide-canvas-stroke,
             .guide-thought-icon,
             .guide-code-cursor,
             .guide-soccer-ball,
             .guide-leg-kick,
+            .guide-foot-tap,
+            .guide-chess-knight,
+            .guide-tech-gear,
+            .guide-bubble,
+            .guide-leaf-sway,
+            .guide-water-drop,
+            .guide-compass-needle,
+            .guide-chart-bar,
+            .guide-float-note,
             .guide-book-page {
                 animation: none;
             }
@@ -1850,6 +2150,12 @@
             }
         }
 
+        body:not(.theme-music) .guide-stage,
+        body:not(.theme-music) .guide-stage *,
+        body:not(.theme-music) .guide-stage *::before,
+        body:not(.theme-music) .guide-stage *::after {
+            animation: none !important;
+        }
 
         .interest-pill {
 
@@ -2570,18 +2876,8 @@
 
 <body class="theme-{{ $themeKey }} student-theme student-theme-{{ $themeKey }}">
 
-    <div class="guide-flight-layer {{ in_array($theme, ['art', 'creative'], true) ? 'guide-flight-layer--art' : '' }}" aria-hidden="true">
-        @if(in_array($theme, ['art', 'creative'], true))
-            @for($splashIndex = 0; $splashIndex < 6; $splashIndex++)
-            <span class="guide-paint-splash">
-                <svg viewBox="0 0 72 72" preserveAspectRatio="none">
-                    <path d="M3 43c10-8 18-7 27-12 12-7 20-20 39-18-8 11-13 17-24 22C30 43 20 52 3 43Z" fill="var(--paint-color)" opacity=".88"></path>
-                    <path d="M7 43c13-7 19-8 28-14 10-7 18-12 27-13" fill="none" stroke="var(--paint-accent)" stroke-width="3" stroke-linecap="round" opacity=".8"></path>
-                    <path d="M10 46c12-2 22-8 32-13" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".36"></path>
-                </svg>
-            </span>
-            @endfor
-        @else
+    <div class="guide-flight-layer" aria-hidden="true">
+        @if($theme === 'music')
             @for($symbolIndex = 0; $symbolIndex < 6; $symbolIndex++)
             <span class="guide-flight-symbol">{{ $themeAction['symbols'][$symbolIndex % count($themeAction['symbols'])] }}</span>
             @endfor
@@ -2926,7 +3222,20 @@
 
                 <div class="col-lg-4 text-center">
 
-                    <div class="guide-stage guide-stage-{{ $theme }} guide-character-{{ $characterStyle }}" role="img" aria-label="{{ ucfirst($characterStyle) }} character {{ $themeAction['activity'] }}">
+                    <div
+                        id="guideInteractiveStage"
+                        class="guide-stage guide-stage-{{ $theme }} guide-character-{{ $characterStyle }}"
+                        role="button"
+                        tabindex="0"
+                        data-theme="{{ $theme }}"
+                        data-theme-name="{{ $themeConfig['name'] ?? 'Learning' }}"
+                        data-activity="{{ $themeAction['activity'] }}"
+                        aria-label="{{ ucfirst($characterStyle) }} character {{ $themeAction['activity'] }}. Click to interact.">
+                        <div class="guide-stage-ring" aria-hidden="true"></div>
+                        <div class="guide-speech-bubble" id="guideSpeechBubble" aria-live="polite">
+                            <span class="guide-speech-badge" aria-hidden="true">{{ $themeIcon }}</span>
+                            <span class="guide-speech-text" id="guideSpeechText">{{ ucfirst($themeAction['activity']) }}!</span>
+                        </div>
                         <svg class="guide-illustration" viewBox="0 0 220 250" aria-hidden="true">
                             <defs>
                                 <linearGradient id="guide-skin" x1="0" y1="0" x2="1" y2="1">
@@ -2946,19 +3255,14 @@
                                     <stop offset="1" stop-color="#263850"></stop>
                                 </linearGradient>
                             </defs>
-                            <ellipse cx="110" cy="230" rx="48" ry="9" fill="rgba(15,23,42,.16)"></ellipse>
+                            <ellipse class="guide-shadow" cx="110" cy="230" rx="50" ry="9" fill="rgba(15,23,42,.2)"></ellipse>
                             <g class="guide-bob">
-                                @if($theme === 'coding')
-                                <path d="M76 126v47h13v-32h14m-27 32h53" fill="none" stroke="#64748B" stroke-width="7" stroke-linecap="round"></path>
+                                @if(in_array($theme, ['coding', 'technology', 'chess', 'reading', 'history', 'puzzles', 'gaming'], true))
+                                <path d="M74 128v45h14v-30h14m-28 30h54" fill="none" stroke="#64748B" stroke-width="7" stroke-linecap="round"></path>
                                 <path d="M89 174q20-5 41 4l13 13-9 10-19-10-25 2z" fill="url(#guide-trousers)"></path>
                                 <path d="m134 187 15 15q3 5-2 8l-17-1-3-8 8-5-13-8z" fill="url(#guide-trousers)"></path>
                                 <path d="m82 183 8 20-7 11h-9l7-15-8-10z" fill="url(#guide-trousers)"></path>
                                 <path d="M128 207q10-2 18 2l4 6h-26q-4-4 4-8zM73 211h15q5 3 2 7H68q-3-4 5-7z" fill="#27354D"></path>
-                                @elseif($theme === 'reading')
-                                <path d="M76 126v47h13v-32h14m-27 32h53" fill="none" stroke="#64748B" stroke-width="7" stroke-linecap="round"></path>
-                                <path d="M87 174q20-6 39 3l8 13-14 8-26-8-9 1z" fill="url(#guide-trousers)"></path>
-                                <path d="m119 187 18 10q5 4 2 9l-19 1-13-10 4-8z" fill="url(#guide-trousers)"></path>
-                                <path d="M75 207h15q5 3 2 7H69q-3-4 6-7zM122 203h18q4 4 1 8h-25q-2-4 6-8z" fill="#27354D"></path>
                                 @elseif($theme === 'sports')
                                 <path d="M89 180 82 215q-1 7 6 8h13l12-38z" fill="url(#guide-trousers)"></path>
                                 <g class="guide-leg-kick">
@@ -2969,20 +3273,65 @@
                                 @else
                                 <path d="M91 181 84 216q-1 7 6 8h13l9-35z" fill="url(#guide-trousers)"></path>
                                 <path d="m120 188 7 29q2 7 9 6l12-3-13-43z" fill="url(#guide-trousers)"></path>
-                                <path d="M82 220q10-2 20 2l-1 7H78q-4-4 4-9zm46 0q8 3 17-2 10 3 8 9l-21 1q-5-2-4-8z" fill="#27354D"></path>
+                                <path d="M82 220q10-2 20 2l-1 7H78q-4-4 4-9z" fill="#27354D"></path>
+                                <g class="{{ $theme === 'music' ? 'guide-foot-tap' : '' }}">
+                                    <path d="M128 220q8 3 17-2 10 3 8 9l-21 1q-5-2-4-8z" fill="#27354D"></path>
+                                </g>
                                 @endif
+
+                                {{-- Neck & Torso --}}
                                 <path d="M96 99h28v26H96z" fill="url(#guide-skin)"></path>
-                                <path d="M78 120q30-18 64 0l8 65q-37 18-76 0z" fill="url(#guide-shirt)" stroke="rgba(15,23,42,.18)" stroke-width="2"></path>
-                                @if($theme === 'coding')
-                                <path d="M80 128q-13 9-5 22l44 12" fill="none" stroke="#F2C6A0" stroke-width="10" stroke-linecap="round"></path>
-                                @elseif($theme === 'reading')
-                                <path d="M80 128q10 8 18 19l13 5" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                @if($theme === 'science')
+                                <path d="M77 120q31-18 66 0l9 66q-39 18-80 0z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"></path>
+                                <path d="M97 114 110 144 123 114z" fill="var(--secondary)" opacity=".9"></path>
                                 @elseif($theme === 'sports')
-                                <path d="M80 128q-16-2-20-18l4-13" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                <path d="M78 120q30-18 64 0l8 65q-37 18-76 0z" fill="url(#guide-shirt)" stroke="rgba(15,23,42,.18)" stroke-width="2"></path>
+                                <path d="M101 117v68M119 117v68" stroke="rgba(255,255,255,.35)" stroke-width="3.5" stroke-linecap="round"></path>
                                 @else
-                                <path d="M80 128q-20 8-16 29l8 12q5 3 7-3l-3-11 17-13" fill="url(#guide-skin)" stroke="#D99D78" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                                <path d="M78 120q30-18 64 0l8 65q-37 18-76 0z" fill="url(#guide-shirt)" stroke="rgba(15,23,42,.18)" stroke-width="2"></path>
+                                <path d="M99 116q11 12 22 0" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.5" stroke-linecap="round"></path>
                                 @endif
-                                @if($theme === 'music')
+
+                                {{-- Left Arm (supporting activity) --}}
+                                <g class="guide-arm-left">
+                                    @if(in_array($theme, ['coding', 'technology'], true))
+                                    <path d="M80 128q-10 12-3 24l42 10" fill="none" stroke="#F2C6A0" stroke-width="10" stroke-linecap="round"></path>
+                                    @elseif($theme === 'chess')
+                                    <path d="M80 128q-18 6-14-14l14-12" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    @elseif(in_array($theme, ['art', 'creative'], true))
+                                    <path d="M80 128q-14 12-8 25l14 4" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    <ellipse cx="76" cy="156" rx="14" ry="10" fill="#D4A373" stroke="#8B5E3C" stroke-width="2"></ellipse>
+                                    <circle cx="70" cy="153" r="2.6" fill="#F43F5E"></circle>
+                                    <circle cx="77" cy="151" r="2.6" fill="#FBBF24"></circle>
+                                    <circle cx="83" cy="155" r="2.6" fill="#3B82F6"></circle>
+                                    <circle cx="75" cy="160" r="2.3" fill="#10B981"></circle>
+                                    @elseif($theme === 'science')
+                                    <path d="M80 128q-15 8-12 23l13 7" fill="none" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"></path>
+                                    <rect x="75" y="138" width="10" height="22" rx="4" fill="#38BDF8" opacity=".8" stroke="#F8FAFC" stroke-width="1.5"></rect>
+                                    @elseif(in_array($theme, ['reading', 'history'], true))
+                                    <path d="M80 128q10 8 18 19l13 5" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    @elseif($theme === 'sports')
+                                    <path d="M80 128q-16-2-20-18l4-13" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    @elseif($theme === 'environment')
+                                    <path d="M80 128q-14 10-9 26l12 8" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    @else
+                                    <path d="M80 128q-18 8-15 26l8 10q5 3 7-3l-3-9 15-11" fill="url(#guide-skin)" stroke="#D99D78" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                                    @endif
+                                </g>
+
+                                {{-- Active Scene Props per Interest --}}
+                                @if($theme === 'chess')
+                                <g class="guide-chess-scene">
+                                    <path d="M132 162h74l-10 18h-74z" fill="#1E293B" stroke="#94A3B8" stroke-width="2"></path>
+                                    <path d="M140 165h14l-2 5h-14zm28 0h14l-2 5h-14zm-16 6h14l-2 5h-14zm28 0h14l-2 5h-14z" fill="#F8FAFC"></path>
+                                    <path d="M154 165h14l-2 5h-14zm28 0h14l-2 5h-14zm-42 6h14l-2 5h-14zm28 0h14l-2 5h-14z" fill="#475569"></path>
+                                    <rect x="137" y="180" width="56" height="6" rx="2" fill="#0F172A"></rect>
+                                    <path d="M185 164v-15l-4-4h8l-4 4z" fill="#0F172A" stroke="#CBD5E1" stroke-width="1.2"></path>
+                                    <g class="guide-chess-knight">
+                                        <path d="M148 168h11l-1-6c2-5 1-11-4-13l-2-3-4 4c-3 2-3 6 0 7l2 1-2 10z" fill="#FFFDF7" stroke="#0F172A" stroke-width="1.4" stroke-linejoin="round"></path>
+                                    </g>
+                                </g>
+                                @elseif($theme === 'music')
                                 <g class="guide-guitar" transform="translate(97 113) rotate(25 34 47)">
                                     <rect x="30" y="0" width="9" height="65" rx="3" fill="#A64B24"></rect>
                                     <rect x="27" y="-3" width="15" height="11" rx="2" fill="#6F351F"></rect>
@@ -2990,49 +3339,150 @@
                                     <circle cx="33" cy="64" r="5" fill="#623D2D"></circle>
                                     <path d="M33 8v55m3-55v55" stroke="#F8E7C3" stroke-width="1"></path>
                                 </g>
+                                <text class="guide-float-note" x="166" y="106" font-size="18" font-weight="800" fill="var(--secondary)">♫</text>
+                                <text class="guide-float-note" x="184" y="84" font-size="15" font-weight="800" fill="var(--accent)" style="animation-delay:.7s;">♪</text>
                                 @elseif(in_array($theme, ['art', 'creative'], true))
                                 <g class="guide-canvas">
                                     <path d="m151 139-18 54m49-54 15 54m-67 0h72" fill="none" stroke="#8B5E3C" stroke-width="4" stroke-linecap="round"></path>
                                     <rect x="143" y="72" width="56" height="72" rx="3" fill="#FFFDF5" stroke="#8B5E3C" stroke-width="4"></rect>
-                                        <path class="guide-canvas-stroke" d="M149 124c10-4 14-13 25-16 7-2 12 0 19-4" fill="none" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"></path>
-                                        <path class="guide-canvas-stroke" d="M151 105c8-1 11-7 19-8" fill="none" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"></path>
-                                        <path class="guide-canvas-stroke" d="M155 133c9-2 13-7 20-10" fill="none" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"></path>
+                                    <path class="guide-canvas-stroke" d="M149 124c10-4 14-13 25-16 7-2 12 0 19-4" fill="none" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"></path>
+                                    <path class="guide-canvas-stroke" d="M151 105c8-1 11-7 19-8" fill="none" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"></path>
+                                    <path class="guide-canvas-stroke" d="M155 133c9-2 13-7 20-10" fill="none" stroke="#3B82F6" stroke-width="4" stroke-linecap="round"></path>
                                 </g>
-                                    @elseif($theme === 'coding')
-                                    <g class="guide-laptop">
-                                        <rect x="143" y="122" width="57" height="44" rx="4" fill="#172033" stroke="#64748B" stroke-width="3"></rect>
-                                        <path d="M150 132h17m-17 7h27m-27 7h12m-12 7h21" stroke="#34D399" stroke-width="2" stroke-linecap="round"></path>
-                                        <rect class="guide-code-cursor" x="170" y="151" width="3" height="7" fill="#F8FAFC"></rect>
-                                        <path d="M139 168h65l-8 8h-51z" fill="#CBD5E1" stroke="#64748B" stroke-width="2" stroke-linejoin="round"></path>
-                                        <path d="M151 171h3m5 0h3m5 0h3m5 0h3m5 0h3m5 0h3" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"></path>
+                                @elseif(in_array($theme, ['coding', 'technology'], true))
+                                <g class="guide-laptop">
+                                    <rect x="141" y="120" width="60" height="46" rx="5" fill="#0F172A" stroke="#64748B" stroke-width="3"></rect>
+                                    <path d="M149 131h18m-18 7h28m-28 7h14m-14 7h22" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"></path>
+                                    <rect class="guide-code-cursor" x="174" y="149" width="3" height="7" fill="#F8FAFC"></rect>
+                                    <path d="M137 168h68l-8 8h-52z" fill="#CBD5E1" stroke="#64748B" stroke-width="2" stroke-linejoin="round"></path>
+                                    <path d="M150 171h3m5 0h3m5 0h3m5 0h3m5 0h3m5 0h3" stroke="#64748B" stroke-width="1.5" stroke-linecap="round"></path>
+                                    @if($theme === 'technology')
+                                    <g class="guide-tech-gear" transform="translate(182 96)">
+                                        <circle cx="0" cy="0" r="10" fill="none" stroke="var(--secondary)" stroke-width="4" stroke-dasharray="4 3"></circle>
+                                        <circle cx="0" cy="0" r="4" fill="var(--accent)"></circle>
                                     </g>
-                                    @elseif($theme === 'reading')
-                                    <g class="guide-book">
-                                        <path d="M112 145q-12-10-25-7v30q13-3 25 7z" fill="#FFF9E9" stroke="#8B5E3C" stroke-width="2"></path>
-                                        <path class="guide-book-page" d="M112 145q12-10 25-7v30q-13-3-25 7z" fill="#FFFDF5" stroke="#8B5E3C" stroke-width="2"></path>
-                                        <path d="M112 146v29m-19-20 13 2m-13 4 13 2m12-8 12-2m-12 6 12-2m-12 6 11-2" stroke="#B7A58B" stroke-width="1.5" stroke-linecap="round"></path>
-                                        <path d="M88 138q13-3 24 7 12-10 25-7" fill="none" stroke="#8B5E3C" stroke-width="2"></path>
+                                    @endif
+                                </g>
+                                @elseif($theme === 'science')
+                                <g class="guide-science-lab">
+                                    <rect x="138" y="168" width="66" height="8" rx="3" fill="#475569"></rect>
+                                    <path d="M154 134h12l8 28a5 5 0 0 1-5 6h-18a5 5 0 0 1-5-6z" fill="rgba(56,189,248,.22)" stroke="#38BDF8" stroke-width="2.2"></path>
+                                    <path d="M149 156h22l2 8a4 4 0 0 1-4 4h-18a4 4 0 0 1-4-4z" fill="#10B981" opacity=".82"></path>
+                                    <circle class="guide-bubble" cx="157" cy="146" r="3" fill="#A7F3D0"></circle>
+                                    <circle class="guide-bubble guide-bubble-2" cx="163" cy="139" r="2.4" fill="#38BDF8"></circle>
+                                    <circle class="guide-bubble guide-bubble-3" cx="159" cy="130" r="2" fill="#FBBF24"></circle>
+                                </g>
+                                @elseif($theme === 'mathematics')
+                                <g class="guide-math-board">
+                                    <rect x="138" y="88" width="66" height="58" rx="5" fill="#134E4A" stroke="#8B5E3C" stroke-width="4"></rect>
+                                    <text x="147" y="110" font-size="11" font-weight="700" fill="#FDE68A">a²+b²=c²</text>
+                                    <text x="147" y="128" font-size="13" font-weight="800" fill="#5EEAD4">∑ π √x</text>
+                                </g>
+                                @elseif(in_array($theme, ['reading', 'history'], true))
+                                <g class="guide-book">
+                                    <path d="M112 145q-12-10-25-7v30q13-3 25 7z" fill="#FFF9E9" stroke="#8B5E3C" stroke-width="2"></path>
+                                    <path class="guide-book-page" d="M112 145q12-10 25-7v30q-13-3-25 7z" fill="#FFFDF5" stroke="#8B5E3C" stroke-width="2"></path>
+                                    <path d="M112 146v29m-19-20 13 2m-13 4 13 2m12-8 12-2m-12 6 12-2m-12 6 11-2" stroke="#B7A58B" stroke-width="1.5" stroke-linecap="round"></path>
+                                    <path d="M88 138q13-3 24 7 12-10 25-7" fill="none" stroke="#8B5E3C" stroke-width="2"></path>
+                                    @if($theme === 'history')
+                                    <path d="M168 104h18m-18 28h18m-16-28 14 14-14 14m14-28-14 14 14 14" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round"></path>
+                                    @endif
+                                </g>
+                                @elseif($theme === 'sports')
+                                <g class="guide-soccer-ball">
+                                    <circle cx="177" cy="193" r="18" fill="#F8FAFC" stroke="#27354D" stroke-width="2"></circle>
+                                    <path d="m177 182 7 5-3 8h-8l-3-8z" fill="#27354D"></path>
+                                    <path d="m177 175 1-4m14 15 4-2m-7 19 2 4m-25-4-3 4m-4-19-4-2" stroke="#27354D" stroke-width="2" stroke-linecap="round"></path>
+                                    <path d="m170 187-8-3m19 11 2 10m-10-10-8 8m16-16 8-2" stroke="#27354D" stroke-width="1.5"></path>
+                                </g>
+                                @elseif($theme === 'music')
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q12 14-4 32l-14 8" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    <circle cx="118" cy="166" r="5" fill="url(#guide-skin)"></circle>
+                                </g>
+                                @elseif(in_array($theme, ['puzzles', 'gaming'], true))
+                                <g class="guide-puzzle-cube">
+                                    <rect x="148" y="130" width="38" height="38" rx="6" fill="#1E293B" stroke="var(--secondary)" stroke-width="2.2"></rect>
+                                    <rect x="152" y="134" width="9" height="9" rx="2" fill="#F43F5E"></rect>
+                                    <rect x="163" y="134" width="9" height="9" rx="2" fill="#FBBF24"></rect>
+                                    <rect x="174" y="134" width="9" height="9" rx="2" fill="#38BDF8"></rect>
+                                    <rect x="152" y="145" width="9" height="9" rx="2" fill="#10B981"></rect>
+                                    <rect x="163" y="145" width="9" height="9" rx="2" fill="#A855F7"></rect>
+                                    <rect x="174" y="145" width="9" height="9" rx="2" fill="#FBBF24"></rect>
+                                    <rect x="152" y="156" width="9" height="9" rx="2" fill="#38BDF8"></rect>
+                                    <rect x="163" y="156" width="9" height="9" rx="2" fill="#F43F5E"></rect>
+                                    <rect x="174" y="156" width="9" height="9" rx="2" fill="#10B981"></rect>
+                                </g>
+                                @elseif($theme === 'environment')
+                                <g class="guide-eco-plant">
+                                    <path d="M150 182h34l-5 24h-24z" fill="#C26D4A" stroke="#9A4E31" stroke-width="2"></path>
+                                    <rect x="147" y="177" width="40" height="7" rx="3" fill="#D97D54"></rect>
+                                    <g class="guide-leaf-sway">
+                                        <path d="M167 177v-28" stroke="#15803D" stroke-width="3.5" stroke-linecap="round"></path>
+                                        <path d="M167 159c-14-12-22-3-12 7 6 6 12-1 12-7z" fill="#22C55E"></path>
+                                        <path d="M167 151c14-13 23-3 12 7-6 6-12-1-12-7z" fill="#4ADE80"></path>
                                     </g>
-                                    @elseif($theme === 'sports')
-                                    <g class="guide-soccer-ball">
-                                        <circle cx="177" cy="193" r="18" fill="#F8FAFC" stroke="#27354D" stroke-width="2"></circle>
-                                        <path d="m177 182 7 5-3 8h-8l-3-8z" fill="#27354D"></path>
-                                        <path d="m177 175 1-4m14 15 4-2m-7 19 2 4m-25-4-3 4m-4-19-4-2" stroke="#27354D" stroke-width="2" stroke-linecap="round"></path>
-                                        <path d="m170 187-8-3m19 11 2 10m-10-10-8 8m16-16 8-2" stroke="#27354D" stroke-width="1.5"></path>
+                                    <circle class="guide-water-drop" cx="163" cy="128" r="2.6" fill="#38BDF8"></circle>
+                                    <circle class="guide-water-drop guide-water-drop-2" cx="171" cy="133" r="2.2" fill="#38BDF8"></circle>
+                                </g>
+                                @elseif(in_array($theme, ['general_knowledge', 'geography'], true))
+                                <g class="guide-globe-prop">
+                                    <circle cx="170" cy="145" r="21" fill="#0EA5E9" stroke="#F8FAFC" stroke-width="2"></circle>
+                                    <path d="M160 134c7 2 10 8 4 13-5 4-4 10 2 14m12-26c6 4 9 11 4 18" fill="#22C55E" opacity=".88"></path>
+                                    <path d="M154 167a24 24 0 0 0 32-38M170 166v14m-10 0h20" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"></path>
+                                    <g class="guide-compass-needle" transform="translate(170 105)">
+                                        <circle cx="0" cy="0" r="10" fill="var(--surface)" stroke="#F59E0B" stroke-width="2"></circle>
+                                        <polygon points="0,-7 3,0 0,7 -3,0" fill="#EF4444"></polygon>
                                     </g>
+                                </g>
+                                @elseif(in_array($theme, ['business', 'self_improvement', 'psychology'], true))
+                                <g class="guide-growth-board">
+                                    <rect x="142" y="122" width="54" height="50" rx="6" fill="var(--surface)" stroke="var(--secondary)" stroke-width="2.5"></rect>
+                                    <rect class="guide-chart-bar" x="150" y="148" width="8" height="16" rx="2" fill="#38BDF8"></rect>
+                                    <rect class="guide-chart-bar" x="163" y="139" width="8" height="25" rx="2" fill="#FBBF24" style="animation-delay:.3s;"></rect>
+                                    <rect class="guide-chart-bar" x="176" y="130" width="8" height="34" rx="2" fill="#10B981" style="animation-delay:.6s;"></rect>
+                                </g>
+                                @else
+                                <g class="guide-quest-lantern">
+                                    <circle cx="170" cy="148" r="14" fill="var(--glow)"></circle>
+                                    <polygon points="170,132 175,143 187,145 178,153 180,165 170,159 160,165 162,153 153,145 165,143" fill="#FBBF24" stroke="#F59E0B" stroke-width="1.5"></polygon>
+                                </g>
                                 @endif
+
+                                {{-- Working Right Arm --}}
                                 @if(in_array($theme, ['art', 'creative'], true))
                                 <g class="guide-arm-work">
                                     <path d="M137 126q10 3 16-6l8-16" fill="none" stroke="#F2C6A0" stroke-width="11" stroke-linecap="round"></path>
                                     <path d="m159 108 11-22" fill="none" stroke="#8B5E3C" stroke-width="4" stroke-linecap="round"></path>
                                     <path d="m168 88 4-8 5 3-4 8z" fill="#EC4899"></path>
                                 </g>
-                                @elseif($theme === 'coding')
+                                @elseif(in_array($theme, ['coding', 'technology'], true))
                                 <g class="guide-arm-work">
                                     <path d="M137 126q8 8 13 23l8 10" fill="none" stroke="#F2C6A0" stroke-width="10" stroke-linecap="round"></path>
                                     <path d="M155 157q6-2 9 4l-3 5-8-2z" fill="#F2C6A0"></path>
                                 </g>
-                                @elseif($theme === 'reading')
+                                @elseif($theme === 'chess')
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q10 10 14 23l7 8" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    <circle cx="159" cy="157" r="5" fill="url(#guide-skin)"></circle>
+                                </g>
+                                @elseif($theme === 'science')
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q12-4 18-16l5-10" fill="none" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"></path>
+                                    <path d="M158 100h9l5 16h-19z" fill="#A855F7" opacity=".82" stroke="#F8FAFC" stroke-width="1.5"></path>
+                                </g>
+                                @elseif($theme === 'mathematics')
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q12-6 18-16l6-8" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    <path d="m160 102 7-7" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round"></path>
+                                </g>
+                                @elseif($theme === 'environment')
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q12-2 17-12" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    <rect x="150" y="108" width="18" height="14" rx="4" fill="#38BDF8" stroke="#0284C7" stroke-width="1.8"></rect>
+                                    <path d="m168 115 10 6" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"></path>
+                                </g>
+                                @elseif(in_array($theme, ['reading', 'history'], true))
                                 <g class="guide-arm-work">
                                     <path d="M137 128q-4 9-13 17l-7 7" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
                                     <path d="M116 150q-1 6 5 7l5-4-4-6z" fill="url(#guide-skin)"></path>
@@ -3040,7 +3490,15 @@
                                 @elseif($theme === 'sports')
                                 <g class="guide-arm-work">
                                     <path d="M137 126q15-8 22-20l-4-10" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
-                                    <path d="M82 124q-11-8-17-14" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                </g>
+                                @elseif($theme === 'music')
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q12 14-4 32l-14 8" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
+                                    <circle cx="118" cy="166" r="5" fill="url(#guide-skin)"></circle>
+                                </g>
+                                @elseif(in_array($theme, ['puzzles', 'gaming'], true))
+                                <g class="guide-arm-work">
+                                    <path d="M137 126q10 10 16 18l8 2" fill="none" stroke="url(#guide-skin)" stroke-width="10" stroke-linecap="round"></path>
                                 </g>
                                 @else
                                 <g class="guide-arm-work">
@@ -3048,53 +3506,71 @@
                                     <path d="M132 147q8-2 12 4l-3 7q-6 3-11-3z" fill="#F2C6A0"></path>
                                 </g>
                                 @endif
-                                @if($characterStyle === 'girl')
-                                <path d="M78 75q-6-36 32-38 38 0 33 40l-1 48q-7 9-14-1V79q-18-8-35 2v43q-8 9-15 0z" fill="url(#guide-hair)"></path>
-                                @elseif($characterStyle === 'boy')
-                                <path d="M77 72q0-34 34-34 33 0 34 34v13H77z" fill="url(#guide-hair)"></path>
-                                @else
-                                <path d="M77 72q0-34 34-34 33 0 34 34l-4 9-6-6-6 5-6-8-7 6-7-7-8 6-6-7-7 7-7-6-4 7z" fill="url(#guide-hair)"></path>
-                                @endif
-                                <ellipse cx="79" cy="81" rx="5" ry="8" fill="url(#guide-skin)"></ellipse>
-                                <ellipse cx="141" cy="81" rx="5" ry="8" fill="url(#guide-skin)"></ellipse>
-                                <circle cx="110" cy="79" r="31" fill="url(#guide-skin)"></circle>
-                                @if($characterStyle === 'girl')
-                                <path d="M79 72q5-33 34-33 28 0 33 28-14-4-22-17-15 19-45 22z" fill="url(#guide-hair)"></path>
-                                <path d="M83 64q12-23 32-21m10 3q11 5 15 18" fill="none" stroke="#A47A5D" stroke-width="3" stroke-linecap="round" opacity=".65"></path>
-                                @elseif($characterStyle === 'boy')
-                                <path d="M79 72q4-33 34-33 26 0 32 27-16-2-28-14-13 15-38 20z" fill="url(#guide-hair)"></path>
-                                <path d="M82 62q12-23 32-19m8 2q12 4 17 17" fill="none" stroke="#A47A5D" stroke-width="3" stroke-linecap="round" opacity=".65"></path>
-                                @else
-                                <path d="M79 72q3-32 33-33 29 0 34 27l-8-3-5 6-7-8-7 7-7-8-8 7-7-6-8 10z" fill="url(#guide-hair)"></path>
-                                <path d="M84 62q10-18 25-18m9 2q12 3 17 15" fill="none" stroke="#A47A5D" stroke-width="3" stroke-linecap="round" opacity=".65"></path>
-                                @endif
-                                @if($theme === 'reading')
-                                <ellipse cx="98" cy="83" rx="5" ry="4" fill="#FFF9F2"></ellipse>
-                                <ellipse cx="124" cy="83" rx="5" ry="4" fill="#FFF9F2"></ellipse>
-                                <circle cx="99" cy="85" r="2.3" fill="#334155"></circle>
-                                <circle cx="125" cy="85" r="2.3" fill="#334155"></circle>
-                                @else
-                                <ellipse cx="98" cy="80" rx="5" ry="4" fill="#FFF9F2"></ellipse>
-                                <ellipse cx="124" cy="80" rx="5" ry="4" fill="#FFF9F2"></ellipse>
-                                <circle cx="99" cy="80" r="2.4" fill="#334155"></circle>
-                                <circle cx="125" cy="80" r="2.4" fill="#334155"></circle>
-                                @endif
-                                <path d="M92 73q6-5 12-1m14 0q6-4 12 1" fill="none" stroke="#49352D" stroke-width="2.5" stroke-linecap="round"></path>
-                                <path d="M110 82q-4 8 1 9" fill="none" stroke="#C18364" stroke-width="2" stroke-linecap="round"></path>
-                                @if($theme === 'music')
-                                <ellipse cx="111" cy="94" rx="5" ry="7" fill="#9B4D45"></ellipse>
-                                @else
-                                <path d="M103 96q7 6 14 0" fill="none" stroke="#9B4D45" stroke-width="3" stroke-linecap="round"></path>
-                                @endif
+
+                                {{-- Animated Head + Hair + Blinking Eyes --}}
+                                <g class="guide-head">
+                                    @if($characterStyle === 'girl')
+                                    <path d="M78 75q-6-36 32-38 38 0 33 40l-1 48q-7 9-14-1V79q-18-8-35 2v43q-8 9-15 0z" fill="url(#guide-hair)"></path>
+                                    @elseif($characterStyle === 'boy')
+                                    <path d="M77 72q0-34 34-34 33 0 34 34v13H77z" fill="url(#guide-hair)"></path>
+                                    @else
+                                    <path d="M77 72q0-34 34-34 33 0 34 34l-4 9-6-6-6 5-6-8-7 6-7-7-8 6-6-7-7 7-7-6-4 7z" fill="url(#guide-hair)"></path>
+                                    @endif
+                                    <ellipse cx="79" cy="81" rx="5" ry="8" fill="url(#guide-skin)"></ellipse>
+                                    <ellipse cx="141" cy="81" rx="5" ry="8" fill="url(#guide-skin)"></ellipse>
+                                    <circle cx="110" cy="79" r="31" fill="url(#guide-skin)"></circle>
+                                    @if($characterStyle === 'girl')
+                                    <path d="M79 72q5-33 34-33 28 0 33 28-14-4-22-17-15 19-45 22z" fill="url(#guide-hair)"></path>
+                                    <path d="M83 64q12-23 32-21m10 3q11 5 15 18" fill="none" stroke="#A47A5D" stroke-width="3" stroke-linecap="round" opacity=".65"></path>
+                                    @elseif($characterStyle === 'boy')
+                                    <path d="M79 72q4-33 34-33 26 0 32 27-16-2-28-14-13 15-38 20z" fill="url(#guide-hair)"></path>
+                                    <path d="M82 62q12-23 32-19m8 2q12 4 17 17" fill="none" stroke="#A47A5D" stroke-width="3" stroke-linecap="round" opacity=".65"></path>
+                                    @else
+                                    <path d="M79 72q3-32 33-33 29 0 34 27l-8-3-5 6-7-8-7 7-7-8-8 7-7-6-8 10z" fill="url(#guide-hair)"></path>
+                                    <path d="M84 62q10-18 25-18m9 2q12 3 17 15" fill="none" stroke="#A47A5D" stroke-width="3" stroke-linecap="round" opacity=".65"></path>
+                                    @endif
+                                    @if(in_array($theme, ['art', 'creative'], true))
+                                    <path d="M84 52q24-18 52-4l-4 7q-24-7-48 1z" fill="#EC4899" stroke="#BE185D" stroke-width="1.5"></path>
+                                    @elseif($theme === 'music')
+                                    <path d="M76 78q0-40 34-40 34 0 34 40" fill="none" stroke="var(--secondary)" stroke-width="4" stroke-linecap="round"></path>
+                                    <rect x="71" y="72" width="8" height="16" rx="4" fill="var(--secondary)"></rect>
+                                    <rect x="141" y="72" width="8" height="16" rx="4" fill="var(--secondary)"></rect>
+                                    @elseif($theme === 'science')
+                                    <rect x="86" y="72" width="22" height="14" rx="5" fill="rgba(224,242,254,.45)" stroke="#0284C7" stroke-width="2"></rect>
+                                    <rect x="114" y="72" width="22" height="14" rx="5" fill="rgba(224,242,254,.45)" stroke="#0284C7" stroke-width="2"></rect>
+                                    <line x1="108" y1="79" x2="114" y2="79" stroke="#0284C7" stroke-width="2"></line>
+                                    @endif
+                                    <ellipse cx="92" cy="89" rx="5" ry="2.6" fill="#F472B6" opacity=".35"></ellipse>
+                                    <ellipse cx="129" cy="89" rx="5" ry="2.6" fill="#F472B6" opacity=".35"></ellipse>
+                                    <g class="guide-eye">
+                                        @if(in_array($theme, ['reading', 'chess'], true))
+                                        <ellipse cx="98" cy="83" rx="5" ry="4" fill="#FFF9F2"></ellipse>
+                                        <ellipse cx="124" cy="83" rx="5" ry="4" fill="#FFF9F2"></ellipse>
+                                        <circle cx="100" cy="85" r="2.3" fill="#334155"></circle>
+                                        <circle cx="126" cy="85" r="2.3" fill="#334155"></circle>
+                                        @else
+                                        <ellipse cx="98" cy="80" rx="5" ry="4" fill="#FFF9F2"></ellipse>
+                                        <ellipse cx="124" cy="80" rx="5" ry="4" fill="#FFF9F2"></ellipse>
+                                        <circle cx="99" cy="80" r="2.4" fill="#334155"></circle>
+                                        <circle cx="125" cy="80" r="2.4" fill="#334155"></circle>
+                                        @endif
+                                    </g>
+                                    <path d="M92 73q6-5 12-1m14 0q6-4 12 1" fill="none" stroke="#49352D" stroke-width="2.5" stroke-linecap="round"></path>
+                                    <path d="M110 82q-4 8 1 9" fill="none" stroke="#C18364" stroke-width="2" stroke-linecap="round"></path>
+                                    @if($theme === 'music')
+                                    <ellipse class="guide-mouth-sing" cx="111" cy="95" rx="5" ry="6.5" fill="#9B4D45"></ellipse>
+                                    @else
+                                    <path d="M103 96q7 6 14 0" fill="none" stroke="#9B4D45" stroke-width="3" stroke-linecap="round"></path>
+                                    @endif
+                                </g>
                             </g>
                         </svg>
-                        @if($theme === 'coding')
                         <div class="guide-thoughts" aria-hidden="true">
-                            <span class="guide-thought-icon guide-thought-idea"><i class="bi bi-lightbulb-fill"></i></span>
-                            <span class="guide-thought-icon guide-thought-problem"><i class="bi bi-exclamation-triangle-fill"></i></span>
-                            <span class="guide-thought-icon guide-thought-solution"><i class="bi bi-check-circle-fill"></i></span>
+                            <span class="guide-thought-icon guide-thought-idea">{{ $themeAction['symbols'][0] ?? $themeIcon }}</span>
+                            <span class="guide-thought-icon guide-thought-problem">{{ $themeAction['symbols'][1] ?? '✦' }}</span>
+                            <span class="guide-thought-icon guide-thought-solution">{{ $themeAction['symbols'][2] ?? '✓' }}</span>
                         </div>
-                        @endif
+                        <div class="guide-stage-hint">Tap your {{ $themeConfig['name'] ?? 'learning' }} guide</div>
                     </div>
                     <div class="guide-caption">
                         Your {{ $themeConfig['name'] ?? 'learning' }} guide is {{ $themeAction['activity'] }}:
@@ -4091,6 +4567,89 @@
                     input.focus();
                 }
             });
+        })();
+
+        (() => {
+            const stage = document.getElementById('guideInteractiveStage');
+            const speech = document.getElementById('guideSpeechText');
+            if (!stage || !speech) return;
+
+            const theme = (stage.dataset.theme || 'general').toLowerCase();
+            const themeQuotes = {
+                chess: ['Calculating the knight fork...', 'Control the center squares!', 'Ready for a tactical puzzle!'],
+                coding: ['Compiling quest logic...', 'Clean functions win the day!', 'Every bug is a clue!'],
+                technology: ['Calibrating smart circuits...', 'Syncing neural systems!', 'Ready to build the future!'],
+                music: ['Locking into the 4/4 beat!', 'Hearing harmony in every chord!', 'Warming up vocal scales!'],
+                creative: ['Mixing fresh highlights...', 'Sketching a bold masterpiece!', 'Let imagination lead!'],
+                art: ['Mixing fresh highlights...', 'Sketching a bold masterpiece!', 'Every stroke tells a story!'],
+                science: ['Testing a bright reaction!', 'Curious minds discover more!', 'Checking hypothesis data!'],
+                mathematics: ['Balancing the equation...', 'Spotting the number pattern!', 'Sharp logic unlocks XP!'],
+                sports: ['Keeping eyes on the goal!', 'Quick footwork, big energy!', 'Hustle beats talent!'],
+                reading: ['Turning to the next chapter!', 'New worlds live in books!', 'Reading unlocks wisdom!'],
+                history: ['Uncovering timeless stories!', 'History shapes tomorrow!', 'Exploring ancient milestones!'],
+                puzzles: ['Aligning the tricky tiles!', 'Think two moves ahead!', 'Pattern cracked — nice!'],
+                gaming: ['Power-up meter charged!', 'Next quest boss awaits!', 'Combo streak ready!'],
+                environment: ['Watering our green sprouts!', 'Small eco-steps matter!', 'Growing a brighter planet!'],
+                general_knowledge: ['Spinning up world facts!', 'Curiosity knows no borders!', 'Ready for trivia mastery!'],
+                geography: ['Charting new horizons!', 'Following the compass north!', 'Every map holds a quest!'],
+                business: ['Tracking upward momentum!', 'Smart strategy builds value!', 'Pitching today’s big idea!'],
+                psychology: ['Mindful focus activated!', 'Understanding how minds shine!', 'Steady habits win!'],
+                self_improvement: ['Leveling up daily habits!', 'One focused step at a time!', 'Consistency builds mastery!'],
+                general: ['Ready for your next quest!', 'Let’s earn more XP today!', 'Pick a mission to begin!'],
+            };
+
+            const lines = themeQuotes[theme] || themeQuotes.general;
+            let quoteIndex = 0;
+            let cheerTimer = null;
+
+            function playChime() {
+                try {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    const ctx = new Ctx();
+                    const now = ctx.currentTime;
+                    [523.25, 659.25].forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0.035, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.18);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.2);
+                    });
+                } catch (e) {}
+            }
+
+            function triggerCheer(withAudio) {
+                quoteIndex = (quoteIndex + 1) % lines.length;
+                speech.textContent = lines[quoteIndex];
+                stage.classList.remove('is-cheering');
+                void stage.offsetWidth;
+                stage.classList.add('is-cheering');
+                clearTimeout(cheerTimer);
+                cheerTimer = setTimeout(() => stage.classList.remove('is-cheering'), 1100);
+                if (withAudio) playChime();
+            }
+
+            stage.addEventListener('click', () => triggerCheer(true));
+            stage.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    triggerCheer(true);
+                }
+            });
+
+            if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                setInterval(() => {
+                    if (!stage.classList.contains('is-cheering')) {
+                        quoteIndex = (quoteIndex + 1) % lines.length;
+                        speech.textContent = lines[quoteIndex];
+                    }
+                }, 6500);
+            }
         })();
     </script>
 

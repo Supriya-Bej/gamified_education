@@ -1,3 +1,10 @@
+@php
+    $storedCodingMode = data_get($task->game_data, 'coding_mode');
+    $hasSavedCodingMode = is_string($storedCodingMode) && $storedCodingMode === $codingMode['key'];
+    $codingStarterCode = $hasSavedCodingMode
+        ? data_get($task->game_data, 'starter_code', $codingMode['starter_code'])
+        : $codingMode['starter_code'];
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 
@@ -94,6 +101,15 @@
             color: #7dd3fc;
             font-weight: 700;
             margin-bottom: 15px;
+        }
+        .coding-mode-badge {
+            display: inline-block;
+            margin: 0 0 15px 8px;
+            padding: 8px 15px;
+            border-radius: 50px;
+            background: rgba(52, 211, 153, .15);
+            color: #6ee7b7;
+            font-weight: 700;
         }
 
         h1 {
@@ -296,6 +312,61 @@
             color: #34d399;
             min-height: 40px;
         }
+        .blockly-builder {
+            display: grid;
+            grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+            gap: 14px;
+            margin: 18px 0 14px;
+        }
+        .blockly-panel {
+            padding: 14px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 14px;
+            background: rgba(2,6,23,.55);
+        }
+        .blockly-panel h3 {
+            margin: 0 0 10px;
+            color: #bae6fd;
+            font-size: .95rem;
+            font-weight: 800;
+        }
+        .block-toolbox, .block-stack { display: grid; gap: 8px; }
+        .block-tool, .workspace-block {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 42px;
+            padding: 8px 10px;
+            border: 0;
+            border-radius: 10px;
+            color: #082f49;
+            background: #7dd3fc;
+            font-size: .85rem;
+            font-weight: 800;
+        }
+        .block-tool { width: 100%; text-align: left; cursor: pointer; }
+        .block-tool:hover { background: #bae6fd; }
+        .block-tool[data-block-type="repeat"] { background: #86efac; }
+        .workspace-block { justify-content: space-between; cursor: grab; }
+        .workspace-block[data-block-type="repeat"] { background: #86efac; }
+        .workspace-block[data-block-type="color"] { background: #fcd34d; }
+        .workspace-block input[type="color"] { width: 34px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+        .block-controls { display: flex; gap: 4px; }
+        .block-controls button {
+            border: 0;
+            border-radius: 6px;
+            padding: 4px 7px;
+            background: rgba(8,47,73,.14);
+            color: #082f49;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .block-workspace { min-height: 122px; }
+        .block-workspace.is-empty { display: grid; place-items: center; border: 1px dashed rgba(125,211,252,.35); border-radius: 11px; color: #94a3b8; font-size: .85rem; text-align: center; }
+        .code-label { display: block; margin: 12px 0 7px; color: #bae6fd; font-size: .86rem; font-weight: 700; }
+        @media(max-width:640px) {
+            .blockly-builder { grid-template-columns: 1fr; }
+        }
     </style>
     @include('student.partials.theme-background', [
         'patternThemeKey' => 'coding',
@@ -337,6 +408,7 @@
                 <span class="badge-custom">
                     Creative Coding
                 </span>
+                <span class="coding-mode-badge">{{ $codingMode['label'] }}</span>
 
                 <h1>
                     {{ $game->name }}
@@ -474,6 +546,10 @@
                         {{ data_get($task->game_data, 'instructions',
         'Write JavaScript to create a visual pattern, then run your code.') }}
                     </p>
+                    <div class="mission-box mb-3">
+                        <strong>{{ $codingMode['label'] }}:</strong>
+                        <div class="mt-2">{{ $codingMode['intro'] }}</div>
+                    </div>
 
                     @php($codingChallenges = data_get($task->game_data, 'challenges', []))
                     @if (is_array($codingChallenges) && count($codingChallenges) > 0)
@@ -486,23 +562,38 @@
                         </ul>
                     @endif
 
-                    <div class="snippet-bar" aria-label="Quick visual code patterns">
-                        <button type="button" class="snippet-btn" onclick="applySnippet('squares')">🟦 Square Loop</button>
-                        <button type="button" class="snippet-btn" onclick="applySnippet('circles')">🟢 Neon Circles</button>
-                        <button type="button" class="snippet-btn" onclick="applySnippet('chess')">♟️ Checker Grid</button>
-                        <button type="button" class="snippet-btn" onclick="applySnippet('waves')">〰️ Sine Wave</button>
-                    </div>
+                    @if (in_array($codingMode['key'], ['block_builder', 'loop_sprint'], true))
+                        <div class="snippet-bar" aria-label="Quick visual code patterns">
+                            <button type="button" class="snippet-btn" onclick="applySnippet('squares')">🟦 Square Loop</button>
+                            <button type="button" class="snippet-btn" onclick="applySnippet('circles')">🟢 Neon Circles</button>
+                            <button type="button" class="snippet-btn" onclick="applySnippet('chess')">♟️ Checker Grid</button>
+                            <button type="button" class="snippet-btn" onclick="applySnippet('waves')">〰️ Sine Wave</button>
+                        </div>
+                    @endif
 
-                    <textarea id="codeInput" class="code-area">{{ data_get($task->game_data, 'starter_code',
-'const canvas = document.getElementById("previewCanvas");
-const ctx = canvas.getContext("2d");
+                    @if (in_array($codingMode['key'], ['block_builder', 'loop_sprint'], true))
+                        <div class="blockly-builder" aria-label="Visual code builder">
+                            <section class="blockly-panel">
+                                <h3>🧩 Add a block</h3>
+                                <div class="block-toolbox">
+                                    <button type="button" class="block-tool" data-add-block="square">🟦 Draw a square</button>
+                                    <button type="button" class="block-tool" data-add-block="circle">🟣 Draw a circle</button>
+                                    <button type="button" class="block-tool" data-add-block="repeat">🔁 Repeat a row of squares</button>
+                                    <button type="button" class="block-tool" data-add-block="color">🎨 Set paint color</button>
+                                </div>
+                            </section>
+                            <section class="blockly-panel">
+                                <h3>Your program <span id="blockCount">(0 blocks)</span></h3>
+                                <div id="blockWorkspace" class="block-workspace is-empty" aria-live="polite">
+                                    Choose blocks to build a drawing program. Use the arrows to reorder them.
+                                </div>
+                                <button type="button" class="snippet-btn mt-2" id="clearBlocksButton">Clear blocks</button>
+                            </section>
+                        </div>
+                    @endif
 
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(30 + i * 65, 80, 42, 42);
-}') }}</textarea>
+                    <label class="code-label" for="codeInput">{{ $codingMode['editor_label'] }} (you can edit it)</label>
+                    <textarea id="codeInput" class="code-area">{{ $codingStarterCode }}</textarea>
 
 
                     <div class="d-flex gap-2 mt-3 flex-wrap">
@@ -616,11 +707,17 @@ for (let i = 0; i < 8; i++) {
         let completionSubmitted = false;
         let completionRequestInProgress = false;
         let questCompleted = false;
+        const codingMode = @json($codingMode['key']);
+        const codingModeLabel = @json($codingMode['label']);
 
         const codeInput = document.getElementById('codeInput');
         const originalCode = codeInput.value;
         const consoleOutput = document.getElementById('consoleOutput');
         const previewCanvasEl = document.getElementById('previewCanvas');
+        const blockWorkspace = document.getElementById('blockWorkspace');
+        const blockCount = document.getElementById('blockCount');
+        let visualBlocks = [];
+        let nextBlockId = 1;
 
         document.getElementById('toggleCanvasGrid')?.addEventListener('change', (e) => {
             document.getElementById('previewBox')?.classList.toggle('show-grid', e.target.checked);
@@ -645,10 +742,132 @@ for (let i = 0; i < 8; i++) {
                 waves: 'const canvas = document.getElementById("previewCanvas");\nconst ctx = canvas.getContext("2d");\nctx.clearRect(0, 0, canvas.width, canvas.height);\nfor (let x = 20; x < 580; x += 14) {\n  const y = 110 + Math.sin(x * 0.03) * 55;\n  ctx.fillStyle = "#38bdf8";\n  ctx.fillRect(x, y, 8, 8);\n}',
             };
             if (snippets[type]) {
+                visualBlocks = [];
+                renderBlocks();
                 codeInput.value = snippets[type];
                 runCode();
             }
         }
+
+        function blockSource() {
+            const lines = [
+                'const canvas = document.getElementById("previewCanvas");',
+                'const ctx = canvas.getContext("2d");',
+                'ctx.clearRect(0, 0, canvas.width, canvas.height);',
+                'let paintColor = "#38bdf8";',
+            ];
+            visualBlocks.forEach((block, index) => {
+                const color = JSON.stringify(block.color || '#38bdf8');
+                if (block.type === 'color') {
+                    lines.push(`paintColor = ${color};`);
+                } else if (block.type === 'square') {
+                    lines.push('ctx.fillStyle = paintColor;');
+                    lines.push(`ctx.fillRect(${35 + (index % 6) * 82}, ${50 + Math.floor(index / 6) * 62}, 48, 48);`);
+                } else if (block.type === 'circle') {
+                    lines.push('ctx.beginPath();');
+                    lines.push('ctx.fillStyle = paintColor;');
+                    lines.push(`ctx.arc(${70 + (index % 6) * 88}, ${78 + Math.floor(index / 6) * 65}, 25, 0, Math.PI * 2);`);
+                    lines.push('ctx.fill();');
+                } else if (block.type === 'repeat') {
+                    lines.push(`for (let i = 0; i < ${block.count || 6}; i++) {`);
+                    lines.push('  ctx.fillStyle = paintColor;');
+                    lines.push('  ctx.fillRect(25 + i * 92, 82, 54, 54);');
+                    lines.push('}');
+                }
+            });
+            return lines.join('\n');
+        }
+
+        function renderBlocks() {
+            if (!blockWorkspace) return;
+            blockWorkspace.replaceChildren();
+            blockWorkspace.classList.toggle('is-empty', visualBlocks.length === 0);
+            if (visualBlocks.length === 0) {
+                blockWorkspace.textContent = 'Choose blocks to build a drawing program. Use the arrows to reorder them.';
+            }
+            visualBlocks.forEach((block, index) => {
+                const row = document.createElement('div');
+                row.className = 'workspace-block';
+                row.dataset.blockType = block.type;
+                row.draggable = true;
+                const label = document.createElement('span');
+                label.textContent = {
+                    square: '🟦 Draw square',
+                    circle: '🟣 Draw circle',
+                    repeat: '🔁 Repeat row',
+                    color: '🎨 Set paint',
+                }[block.type];
+                row.appendChild(label);
+
+                if (block.type === 'color') {
+                    const color = document.createElement('input');
+                    color.type = 'color';
+                    color.value = block.color;
+                    color.setAttribute('aria-label', 'Choose paint color');
+                    color.addEventListener('input', () => {
+                        block.color = color.value;
+                        codeInput.value = blockSource();
+                    });
+                    row.appendChild(color);
+                }
+                const controls = document.createElement('span');
+                controls.className = 'block-controls';
+                [['↑', -1, 'Move block up'], ['↓', 1, 'Move block down'], ['×', 0, 'Remove block']].forEach(([text, move, title]) => {
+                    const control = document.createElement('button');
+                    control.type = 'button';
+                    control.textContent = text;
+                    control.title = title;
+                    control.setAttribute('aria-label', title);
+                    control.addEventListener('click', () => {
+                        if (title === 'Remove block') {
+                            visualBlocks = visualBlocks.filter((item) => item.id !== block.id);
+                        } else {
+                            const target = index + Number(move);
+                            if (target < 0 || target >= visualBlocks.length) return;
+                            [visualBlocks[index], visualBlocks[target]] = [visualBlocks[target], visualBlocks[index]];
+                        }
+                        renderBlocks();
+                    });
+                    controls.appendChild(control);
+                });
+                row.appendChild(controls);
+                row.addEventListener('dragstart', (event) => {
+                    event.dataTransfer.setData('text/plain', block.id);
+                    event.dataTransfer.effectAllowed = 'move';
+                });
+                row.addEventListener('dragover', (event) => event.preventDefault());
+                row.addEventListener('drop', (event) => {
+                    event.preventDefault();
+                    const draggedId = Number(event.dataTransfer.getData('text/plain'));
+                    const sourceIndex = visualBlocks.findIndex((item) => item.id === draggedId);
+                    if (sourceIndex < 0 || sourceIndex === index) return;
+                    const [moved] = visualBlocks.splice(sourceIndex, 1);
+                    visualBlocks.splice(index, 0, moved);
+                    renderBlocks();
+                });
+                blockWorkspace.appendChild(row);
+            });
+            if (blockCount) blockCount.textContent = `(${visualBlocks.length} block${visualBlocks.length === 1 ? '' : 's'})`;
+            codeInput.value = blockSource();
+        }
+
+        document.querySelectorAll('[data-add-block]').forEach((button) => {
+            button.addEventListener('click', () => {
+                if (questCompleted) return;
+                visualBlocks.push({
+                    id: nextBlockId++,
+                    type: button.dataset.addBlock,
+                    color: '#38bdf8',
+                    count: 6,
+                });
+                renderBlocks();
+            });
+        });
+        document.getElementById('clearBlocksButton')?.addEventListener('click', () => {
+            if (questCompleted) return;
+            visualBlocks = [];
+            renderBlocks();
+        });
 
         function runCode() {
             if (questCompleted || completionRequestInProgress) {
@@ -754,7 +973,7 @@ for (let i = 0; i < 8; i++) {
                     completionSubmitted = true;
                     questCompleted = true;
                     xpAward.textContent = `+${data.xp_earned} XP`;
-                    message.textContent = 'Your code draws on the canvas. Quest completed!';
+                    message.textContent = `${codingModeLabel} complete! You earned ${data.xp_earned} XP.`;
                     if (Array.isArray(data.badges) && data.badges.length > 0) {
                         const badgeNames = data.badges
                             .map((badge) => `${badge.icon ? `${badge.icon} ` : ''}${badge.name}`)
@@ -773,7 +992,13 @@ for (let i = 0; i < 8; i++) {
                     document.getElementById('resetCodeButton').disabled = true;
                 } else {
                     xpAward.textContent = 'No XP awarded';
-                    message.textContent = 'Your code ran, but it needs a canvas drawing command. Update your code and run it again to finish the quest.';
+                    const retryHint = {
+                        block_builder: 'Add a canvas drawing command.',
+                        loop_sprint: 'Add a for or while loop that draws a shape.',
+                        bug_hunt: 'Fix the fillRect typo so the rectangle can be drawn.',
+                        pixel_grid: 'Add a fillRect tile inside the nested loops.',
+                    }[codingMode] || 'Follow the quest instructions and update your program.';
+                    message.textContent = `${retryHint} Update your code and run it again.`;
                 }
             } catch (error) {
                 xpAward.textContent = 'XP not awarded';

@@ -6,7 +6,9 @@ use App\Models\Game;
 use App\Models\GameEngine;
 use App\Models\LearningTask;
 use App\Models\StudentProgress;
+use App\Services\ArtDrawingChallenge;
 use App\Services\BadgeService;
+use App\Services\CodingGameChallenge;
 use App\Services\GeminiService;
 use App\Services\InterestGameProgressionService;
 use Illuminate\Http\Request;
@@ -86,7 +88,15 @@ class StudentGameController extends Controller
                 ->with('error', 'The game view is not configured correctly.');
         }
 
-        return view($engine->view_name, compact('game', 'task'));
+        $viewData = compact('game', 'task');
+        if ($task->game_type === 'art_color_theory') {
+            $viewData['drawingTarget'] = ArtDrawingChallenge::forTask($task);
+        }
+        if ($task->game_type === 'creative_coding') {
+            $viewData['codingMode'] = CodingGameChallenge::forTask($task);
+        }
+
+        return view($engine->view_name, $viewData);
     }
 
     public function complete(
@@ -119,11 +129,20 @@ class StudentGameController extends Controller
             ], 403);
         }
 
-        $validated = $request->validate([
+        $validationRules = [
             'answers' => ['sometimes', 'required', 'array', 'max:100'],
             'answers.*' => ['nullable', 'string', 'max:500'],
             'code' => ['sometimes', 'required', 'string', 'max:12000'],
-        ]);
+        ];
+        if ($task->game_type === 'art_color_theory') {
+            $validationRules['drawing_image'] = [
+                'required',
+                'string',
+                'max:500000',
+                'regex:/\Adata:image\/(?:jpeg|png);base64,[A-Za-z0-9+\/]+={0,2}\z/',
+            ];
+        }
+        $validated = $request->validate($validationRules);
 
         if ($task->status !== 'pending') {
             return response()->json([
@@ -154,8 +173,41 @@ class StudentGameController extends Controller
             ], 403);
         }
 
+        $drawingCorrect = true;
+        $drawingFeedback = null;
+        if ($task->game_type === 'art_color_theory') {
+            preg_match(
+                '/\Adata:(image\/(?:jpeg|png));base64,([A-Za-z0-9+\/]+={0,2})\z/',
+                $validated['drawing_image'],
+                $imageMatch
+            );
+            if (base64_decode($imageMatch[2], true) === false) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The drawing image could not be read. Please draw again and retry.',
+                ], 422);
+            }
+
+            $drawingTarget = ArtDrawingChallenge::forTask($task);
+            $drawingReview = $gemini->verifyArtDrawing(
+                $imageMatch[2],
+                $imageMatch[1],
+                $drawingTarget['label']
+            );
+            if ($drawingReview === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The drawing could not be checked right now. Please try again in a moment.'
+                        .(config('app.debug') ? ' Reason: '.$gemini->lastDrawingError : ''),
+                ], 503);
+            }
+
+            $drawingCorrect = $drawingReview['matches'] && $drawingReview['confidence'] >= 65;
+            $drawingFeedback = $drawingReview['feedback'];
+        }
+
         [$score, $correct, $total] = $this->gradeSubmission($task, $validated);
-        $passed = $total > 0 && $correct === $total;
+        $passed = $total > 0 && $correct === $total && $drawingCorrect;
 
         $result = DB::transaction(function () use (
             $task,
@@ -260,7 +312,7 @@ class StudentGameController extends Controller
         }
 
         if (! $passed) {
-            return response()->json([
+            $response = [
                 'success' => true,
                 'passed' => false,
                 'message' => 'Not quite yet. Review your answers and try again. No XP was awarded.',
@@ -268,7 +320,13 @@ class StudentGameController extends Controller
                 'correct_answers' => $correct,
                 'total_questions' => $total,
                 'xp_earned' => 0,
-            ]);
+            ];
+            if ($task->game_type === 'art_color_theory') {
+                $response['drawing_correct'] = $drawingCorrect;
+                $response['drawing_feedback'] = $drawingFeedback;
+            }
+
+            return response()->json($response);
         }
 
         $awardedBadges = $badgeService->checkAndAward($student);
@@ -286,6 +344,8 @@ class StudentGameController extends Controller
             'score' => $score,
             'correct_answers' => $correct,
             'total_questions' => $total,
+            'drawing_correct' => $task->game_type === 'art_color_theory' ? $drawingCorrect : null,
+            'drawing_feedback' => $task->game_type === 'art_color_theory' ? $drawingFeedback : null,
             'xp_earned' => $result['xp_earned'],
             'total_xp' => $progress->total_xp,
             'completed_tasks' => $progress->completed_tasks,
@@ -416,17 +476,10 @@ class StudentGameController extends Controller
 
         if ($task->game_type === 'creative_coding') {
             $code = trim((string) ($submission['code'] ?? ''));
-            $codeWithoutComments = preg_replace(
-                '/\/\*.*?\*\/|(?<!:)\/\/[^\r\n]*/s',
-                '',
-                $code
-            ) ?? '';
-            $hasCanvasDrawing = preg_match(
-                '/\b(?:fillRect|strokeRect|fillText|strokeText|beginPath|arc|lineTo|moveTo)\s*\(/',
-                $codeWithoutComments
-            ) === 1;
+            $codingMode = CodingGameChallenge::forTask($task);
+            $passed = CodingGameChallenge::submissionPasses($code, $codingMode['key']);
 
-            return [$hasCanvasDrawing ? 100 : 0, $hasCanvasDrawing ? 1 : 0, 1];
+            return [$passed ? 100 : 0, $passed ? 1 : 0, 1];
         }
 
         abort(422, 'This game type does not support submissions yet.');

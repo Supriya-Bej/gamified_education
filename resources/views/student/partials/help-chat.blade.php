@@ -1,6 +1,46 @@
 {{-- Floating help chatbot. Include once per student page, just before </body>. --}}
 @php
-$helpStudentId = auth('student')->id();
+$helpStudent = auth('student')->user();
+$helpStudentId = $helpStudent?->id;
+$helpPref = $helpStudent?->preferences;
+$helpProg = $helpStudent?->progress;
+$helpProfile = is_array($helpPref?->ai_profile) ? $helpPref->ai_profile : [];
+$helpInterests = is_array($helpPref?->interests) ? $helpPref->interests : [];
+$helpPrimaryInterest = collect($helpInterests)->first(fn ($i) => is_string($i) && trim($i) !== '')
+    ?? ($helpProfile['visual_theme'] ?? null);
+$helpThemeKey = $themeKey
+    ?? app(\App\Services\StudentThemeService::class)->resolveThemeKey(is_string($helpPrimaryInterest) ? $helpPrimaryInterest : null);
+$helpThemeConfig = $themeConfig ?? config("learning_themes.{$helpThemeKey}", config('learning_themes.general', []));
+$helpThemeIcon = $themeIcon ?? ($helpThemeConfig['icon'] ?? '✦');
+$helpThemeName = $helpThemeConfig['name'] ?? 'Learning';
+$helpRankTitle = $rankTitle
+    ?? (is_string($helpProfile['rank_title'] ?? null) && trim($helpProfile['rank_title']) !== '' ? trim($helpProfile['rank_title']) : null)
+    ?? ($helpThemeConfig['gamified_rank'] ?? 'Explorer');
+$helpLevel = (int) ($helpProg?->level ?? 1);
+$helpXp = (int) ($helpProg?->total_xp ?? 0);
+$helpPersonaTags = [
+    'chess' => 'TACTICAL SPIRIT',
+    'coding' => 'CODE SPRITE',
+    'technology' => 'CYBER GUIDE',
+    'creative' => 'STUDIO MUSE',
+    'art' => 'STUDIO MUSE',
+    'music' => 'MELODY SPIRIT',
+    'science' => 'LAB COMPANION',
+    'mathematics' => 'LOGIC ORACLE',
+    'sports' => 'COACH SPIRIT',
+    'reading' => 'STORY KEEPER',
+    'history' => 'TIME KEEPER',
+    'puzzles' => 'RIDDLE SPRITE',
+    'gaming' => 'QUEST CO-OP',
+    'environment' => 'ECO GUARDIAN',
+    'general_knowledge' => 'WORLD ATLAS',
+    'geography' => 'COMPASS SPIRIT',
+    'business' => 'VENTURE GUIDE',
+    'psychology' => 'MIND GUIDE',
+    'self_improvement' => 'GROWTH SPIRIT',
+    'general' => 'QUEST SPIRIT',
+];
+$helpPersonaTag = $helpPersonaTags[$helpThemeKey] ?? 'QUEST SPIRIT';
 @endphp
 <style>
     #ecoHelp {
@@ -584,11 +624,195 @@ $helpStudentId = auth('student')->id();
         }
     }
 
+    /* Living Lumi face, mood states, theme badge & study mode bar */
+    .eh-orb-face {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 100%;
+        height: 100%;
+    }
+
+    .eh-orb-eyes {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .eh-orb-eyes i {
+        display: block;
+        width: 4.5px;
+        height: 5.5px;
+        border-radius: 99px;
+        background: var(--eh-on-primary);
+        box-shadow: 0 0 6px color-mix(in srgb, var(--eh-on-primary) 75%, transparent);
+        animation: ehFaceBlink 4.6s ease-in-out infinite;
+    }
+
+    .eh-orb-smile {
+        width: 10px;
+        height: 4px;
+        border-bottom: 2px solid var(--eh-on-primary);
+        border-radius: 0 0 10px 10px;
+        opacity: .9;
+        transition: transform .2s ease;
+    }
+
+    .eh-theme-badge {
+        position: absolute;
+        top: -2px;
+        right: -2px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border: 1.5px solid var(--eh-surface);
+        border-radius: 50%;
+        background: var(--eh-accent);
+        color: var(--eh-on-secondary);
+        font-size: 11px;
+        line-height: 1;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, .28);
+        pointer-events: none;
+    }
+
+    .eh-launcher-hint {
+        position: absolute;
+        right: 82px;
+        top: 50%;
+        padding: 6px 12px;
+        border: 1px solid var(--eh-border);
+        border-radius: 999px;
+        background: var(--eh-surface);
+        color: var(--eh-text);
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, .22);
+        opacity: 0;
+        transform: translate(6px, -50%);
+        pointer-events: none;
+        transition: opacity .2s ease, transform .2s ease;
+    }
+
+    #ecoHelpToggle:hover .eh-launcher-hint,
+    #ecoHelpToggle:focus-visible .eh-launcher-hint {
+        opacity: 1;
+        transform: translate(0, -50%);
+    }
+
+    #ecoHelp.open .eh-launcher-hint {
+        display: none;
+    }
+
+    #ecoHelp[data-mood="thinking"] .eh-orbit-track {
+        animation-duration: 1.4s;
+    }
+
+    #ecoHelp[data-mood="thinking"] .eh-orb-eyes i {
+        animation: ehBlink 1s infinite;
+    }
+
+    #ecoHelp[data-mood="excited"] .eh-orb {
+        animation: ehExcitedBounce .55s ease-in-out 2;
+    }
+
+    #ecoHelp[data-mood="excited"] .eh-orb-smile {
+        transform: scaleX(1.25) scaleY(1.25);
+    }
+
+    .eh-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    #ecoHelpSound.is-muted {
+        opacity: .62;
+    }
+
+    #ecoHelpModes {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px 6px;
+        border-bottom: 1px solid color-mix(in srgb, var(--eh-border) 65%, transparent);
+        background: color-mix(in srgb, var(--eh-surface-alt) 52%, transparent);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    #ecoHelpModes::-webkit-scrollbar {
+        display: none;
+    }
+
+    .eh-mode-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border: 1px solid var(--eh-border);
+        border-radius: 999px;
+        background: var(--eh-surface);
+        color: var(--eh-muted);
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all .18s ease;
+    }
+
+    .eh-mode-btn:hover {
+        color: var(--eh-text);
+        border-color: color-mix(in srgb, var(--eh-accent) 55%, var(--eh-border));
+    }
+
+    .eh-mode-btn.is-active {
+        background: linear-gradient(135deg, var(--eh-primary), color-mix(in srgb, var(--eh-primary) 55%, var(--eh-accent)));
+        color: var(--eh-on-primary);
+        border-color: transparent;
+        box-shadow: 0 4px 12px color-mix(in srgb, var(--eh-primary) 34%, transparent);
+    }
+
+    .eh-msg-copy {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 6px;
+        padding: 3px 8px;
+        border: 1px solid var(--eh-border);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--eh-surface) 80%, transparent);
+        color: var(--eh-muted);
+        font-size: 10.5px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .eh-msg-copy:hover {
+        color: var(--eh-text);
+        border-color: var(--eh-accent);
+    }
+
+    @keyframes ehFaceBlink {
+        0%, 45%, 49%, 94%, 100% { transform: scaleY(1); }
+        47%, 96% { transform: scaleY(.12); }
+    }
+
+    @keyframes ehExcitedBounce {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-6px) scale(1.08); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         #ecoHelpToggle,
         #ecoHelpHead button,
         #ecoHelpChips button,
-        #ecoHelpSend {
+        #ecoHelpSend,
+        .eh-mode-btn {
             transition: none;
         }
 
@@ -598,42 +822,62 @@ $helpStudentId = auth('student')->id();
         .eh-orb,
         .eh-orbit-track,
         .eh-orb-spark,
+        .eh-orb-eyes i,
         .eh-typing span {
             animation: none;
         }
     }
 </style>
 
-<div id="ecoHelp">
-    <div id="ecoHelpPanel" role="dialog" aria-label="EcoQuest help assistant" aria-modal="false">
+<div id="ecoHelp" data-mood="idle" data-theme="{{ $helpThemeKey }}">
+    <div id="ecoHelpPanel" role="dialog" aria-label="Lumi learning companion" aria-modal="false">
         <div id="ecoHelpHead">
             <div class="eh-brand">
                 <span class="eh-avatar" aria-hidden="true">
                     <span class="eh-orb">
                         <span class="eh-orbit-track"></span>
                         <span class="eh-orb-core">
-                            <svg viewBox="0 0 12 12" aria-hidden="true">
-                                <path d="m6 0 1.5 4.5L12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5L6 0Z"/>
-                            </svg>
+                            <span class="eh-orb-face">
+                                <span class="eh-orb-eyes"><i></i><i></i></span>
+                                <span class="eh-orb-smile"></span>
+                            </span>
                         </span>
                         <span class="eh-orb-spark"></span>
                     </span>
                 </span>
                 <span class="eh-brand-copy">
-                    <span class="eh-title-line">Lumi <span class="eh-ai-tag">QUEST SPIRIT</span></span>
-                    <small><span class="eh-online-dot" aria-hidden="true"></span>Your curious learning companion</small>
+                    <span class="eh-title-line">Lumi <span class="eh-ai-tag">{{ $helpPersonaTag }}</span></span>
+                    <small><span class="eh-online-dot" aria-hidden="true"></span>Level {{ $helpLevel }} · {{ number_format($helpXp) }} XP · {{ $helpRankTitle }}</small>
                 </span>
             </div>
-            <button type="button" id="ecoHelpClose" aria-label="Close help chat">
-                <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
-                    <path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-            </button>
+            <div class="eh-head-actions">
+                <button type="button" id="ecoHelpSound" aria-label="Toggle Lumi sound chime" title="Toggle reply chime">
+                    <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                        <path d="M9 4.5 5.2 7.5H2.8v5h2.4L9 15.5V4.5Zm3.8 2.6a4 4 0 0 1 0 5.8m2.2-8a7 7 0 0 1 0 10.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <button type="button" id="ecoHelpClear" aria-label="Clear chat history" title="Start fresh chat">
+                    <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                        <path d="M4.5 9.5a5.5 5.5 0 0 1 9.6-3.7l1.4 1.2M15.5 4.2v2.8h-2.8M15.5 10.5a5.5 5.5 0 0 1-9.6 3.7L4.5 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <button type="button" id="ecoHelpClose" aria-label="Close help chat">
+                    <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
+                        <path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="ecoHelpModes" role="tablist" aria-label="Companion modes">
+            <button type="button" class="eh-mode-btn is-active" data-mode="guide" role="tab" aria-selected="true">🧭 Guide</button>
+            <button type="button" class="eh-mode-btn" data-mode="simple" role="tab" aria-selected="false">✨ Explain Simply</button>
+            <button type="button" class="eh-mode-btn" data-mode="quiz" role="tab" aria-selected="false">⚡ Quiz Me</button>
+            <button type="button" class="eh-mode-btn" data-mode="coach" role="tab" aria-selected="false">🏆 XP Coach</button>
         </div>
         <div id="ecoHelpMsgs" aria-live="polite"></div>
         <div id="ecoHelpChips" role="group" aria-label="Suggested questions"></div>
         <form id="ecoHelpForm" autocomplete="off">
-            <input id="ecoHelpInput" type="text" maxlength="1000" placeholder="Type your question..." aria-label="Your question" required>
+            <input id="ecoHelpInput" type="text" maxlength="1000" placeholder="Ask Lumi anything about {{ $helpThemeName }} or EcoQuest..." aria-label="Your question" required>
             <button id="ecoHelpSend" type="submit" aria-label="Send message">
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M4.5 12h14m-5.5-5.5L18.5 12 13 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -642,15 +886,18 @@ $helpStudentId = auth('student')->id();
         </form>
     </div>
     <button type="button" id="ecoHelpToggle" aria-label="Chat with Lumi, your quest companion" aria-expanded="false">
+        <span class="eh-launcher-hint" aria-hidden="true">{{ $helpThemeIcon }} Ask Lumi · {{ $helpThemeName }}</span>
         <span class="eh-orb" aria-hidden="true">
             <span class="eh-orbit-track"></span>
             <span class="eh-orb-core">
-                <svg viewBox="0 0 12 12">
-                    <path d="m6 0 1.5 4.5L12 6 7.5 7.5 6 12 4.5 7.5 0 6l4.5-1.5L6 0Z"/>
-                </svg>
+                <span class="eh-orb-face">
+                    <span class="eh-orb-eyes"><i></i><i></i></span>
+                    <span class="eh-orb-smile"></span>
+                </span>
             </span>
             <span class="eh-orb-spark"></span>
         </span>
+        <span class="eh-theme-badge" aria-hidden="true">{{ $helpThemeIcon }}</span>
         <span class="eh-bot-status" aria-hidden="true"></span>
     </button>
 </div>
@@ -660,6 +907,9 @@ $helpStudentId = auth('student')->id();
         const root = document.getElementById('ecoHelp');
         const toggle = document.getElementById('ecoHelpToggle');
         const closeBtn = document.getElementById('ecoHelpClose');
+        const clearBtn = document.getElementById('ecoHelpClear');
+        const soundBtn = document.getElementById('ecoHelpSound');
+        const modeBar = document.getElementById('ecoHelpModes');
         const msgs = document.getElementById('ecoHelpMsgs');
         const chips = document.getElementById('ecoHelpChips');
         const form = document.getElementById('ecoHelpForm');
@@ -668,14 +918,67 @@ $helpStudentId = auth('student')->id();
         const url = @json(route('student.help-chat'));
         const csrf = @json(csrf_token());
         const KEY = 'ecoHelpHistory:' + @json($helpStudentId);
+        const SOUND_KEY = 'ecoHelpMuted:' + @json($helpStudentId);
         const LOGOUT_URL = @json(route('logout-user'));
+        const activeTheme = @json($helpThemeKey);
+        const themeName = @json($helpThemeName);
+
         // Remove the old shared key from the earlier version, and any other student's saved chat
         try {
             Object.keys(sessionStorage).forEach(k => {
                 if (k.startsWith('ecoHelpHistory') && k !== KEY) sessionStorage.removeItem(k);
             });
         } catch (e) {}
-        const suggestions = ['How do I start a quest?', 'How do I earn XP?', 'Explain my recommended topics', 'Give me a study tip'];
+
+        let muted = false;
+        try {
+            muted = sessionStorage.getItem(SOUND_KEY) === '1';
+        } catch (e) {}
+        if (soundBtn && muted) soundBtn.classList.add('is-muted');
+
+        let activeMode = 'guide';
+        const themeQuizPrompt = {
+            chess: 'Quiz me on chess tactics!',
+            coding: 'Quiz me on coding fundamentals!',
+            creative: 'Quiz me on art & color theory!',
+            art: 'Quiz me on art & color theory!',
+            music: 'Quiz me on music & rhythm!',
+            science: 'Quiz me on science concepts!',
+            mathematics: 'Give me a quick math sprint puzzle!',
+            environment: 'Quiz me on protecting our planet!',
+        };
+
+        const modeSuggestions = {
+            guide: [
+                'How do I start a quest?',
+                'How do I earn XP?',
+                themeQuizPrompt[activeTheme] || 'Explain my recommended topics',
+                'Give me a study tip'
+            ],
+            simple: [
+                `Explain ${themeName} like I am 10`,
+                'Why do loops or patterns matter?',
+                'Explain how XP leveling works simply'
+            ],
+            quiz: [
+                themeQuizPrompt[activeTheme] || 'Quiz me with 1 fun challenge!',
+                'Give me another quick mini challenge',
+                'Give me a tough bonus question!'
+            ],
+            coach: [
+                'Build a 10-minute XP plan for me',
+                'How should I unlock more badges?',
+                'What quest or topic should I pick next?'
+            ],
+        };
+
+        const modePlaceholders = {
+            guide: `Ask Lumi anything about ${themeName} or EcoQuest...`,
+            simple: 'Ask any concept — Lumi will explain it simply...',
+            quiz: 'Say "quiz me" or reply A, B, C to Lumi’s challenge...',
+            coach: 'Ask Lumi for an XP plan, study habit, or streak tip...',
+        };
+
         let history = [];
 
         try {
@@ -686,6 +989,39 @@ $helpStudentId = auth('student')->id();
         if (!Array.isArray(history)) history = [];
 
         const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        function setMood(mood, revertMs = 0) {
+            root.setAttribute('data-mood', mood);
+            if (revertMs > 0) {
+                setTimeout(() => {
+                    if (root.getAttribute('data-mood') === mood) {
+                        root.setAttribute('data-mood', 'idle');
+                    }
+                }, revertMs);
+            }
+        }
+
+        function chimeReply() {
+            if (muted) return;
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                const ctx = new Ctx();
+                const now = ctx.currentTime;
+                [587.33, 783.99].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                    gain.gain.setValueAtTime(0.03, now + idx * 0.07);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.16);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.07);
+                    osc.stop(now + idx * 0.07 + 0.18);
+                });
+            } catch (e) {}
+        }
 
         // Tiny, safe markdown: escape first, then format.
         function render(text) {
@@ -724,11 +1060,42 @@ $helpStudentId = auth('student')->id();
         function add(role, text, html) {
             const el = document.createElement('div');
             el.className = 'eh-msg ' + (role === 'user' ? 'eh-user' : 'eh-bot');
-            if (role === 'user') el.textContent = text;
-            else el.innerHTML = html || render(text);
+            if (role === 'user') {
+                el.textContent = text;
+            } else {
+                el.innerHTML = html || render(text);
+                if (!html && text && text.includes('```') && navigator.clipboard) {
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.className = 'eh-msg-copy';
+                    copyBtn.textContent = 'Copy code';
+                    copyBtn.addEventListener('click', () => {
+                        const match = text.match(/```(?:\w+)?\n?([\s\S]*?)```/);
+                        if (!match) return;
+                        navigator.clipboard.writeText(match[1].trim()).then(() => {
+                            copyBtn.textContent = 'Copied!';
+                            setTimeout(() => { copyBtn.textContent = 'Copy code'; }, 1400);
+                        }).catch(() => {});
+                    });
+                    el.appendChild(copyBtn);
+                }
+            }
             msgs.appendChild(el);
             msgs.scrollTop = msgs.scrollHeight;
             return el;
+        }
+
+        function renderChips() {
+            chips.innerHTML = '';
+            const items = modeSuggestions[activeMode] || modeSuggestions.guide;
+            items.forEach(s => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = s;
+                b.addEventListener('click', () => ask(s));
+                chips.appendChild(b);
+            });
+            chips.style.display = '';
         }
 
         function save() {
@@ -744,10 +1111,19 @@ $helpStudentId = auth('student')->id();
             if (state) input.focus();
         }
 
-        async function ask(message) {
+        function formatOutgoingMessage(raw) {
+            if (activeMode === 'simple') return `[Mode: Simple] ${raw}`;
+            if (activeMode === 'quiz') return `[Mode: Quiz] ${raw}`;
+            if (activeMode === 'coach') return `[Mode: Coach] ${raw}`;
+            return raw;
+        }
+
+        async function ask(displayMessage) {
+            const payloadMessage = formatOutgoingMessage(displayMessage);
             chips.style.display = 'none';
-            add('user', message);
+            add('user', displayMessage);
             const typing = add('bot', '', '<span class="eh-typing" aria-label="Typing"><span></span><span></span><span></span></span>');
+            setMood('thinking');
             send.disabled = true;
             try {
                 const res = await fetch(url, {
@@ -758,24 +1134,28 @@ $helpStudentId = auth('student')->id();
                         'X-CSRF-TOKEN': csrf
                     },
                     body: JSON.stringify({
-                        message,
+                        message: payloadMessage,
                         history
                     })
                 });
                 const data = await res.json().catch(() => ({}));
                 typing.remove();
                 if (res.status === 429) {
+                    setMood('idle');
                     add('bot', 'You are sending messages too fast. Please wait a moment.');
                     return;
                 }
                 if (!res.ok || !data.success) {
+                    setMood('idle');
                     add('bot', data.message || 'Sorry, something went wrong. Please try again.');
                     return;
                 }
                 add('bot', data.reply);
+                setMood('excited', 1400);
+                chimeReply();
                 history.push({
                     role: 'user',
-                    content: message
+                    content: displayMessage
                 }, {
                     role: 'assistant',
                     content: data.reply
@@ -783,11 +1163,52 @@ $helpStudentId = auth('student')->id();
                 save();
             } catch (e) {
                 typing.remove();
+                setMood('idle');
                 add('bot', 'I could not reach the server. Check your connection and try again.');
             } finally {
                 send.disabled = false;
                 input.focus();
             }
+        }
+
+        if (modeBar) {
+            modeBar.addEventListener('click', (event) => {
+                const btn = event.target.closest('.eh-mode-btn');
+                if (!btn) return;
+                activeMode = btn.dataset.mode || 'guide';
+                modeBar.querySelectorAll('.eh-mode-btn').forEach(b => {
+                    const active = b === btn;
+                    b.classList.toggle('is-active', active);
+                    b.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                input.placeholder = modePlaceholders[activeMode] || modePlaceholders.guide;
+                renderChips();
+                if (activeMode === 'quiz' && history.length === 0) {
+                    ask(themeQuizPrompt[activeTheme] || 'Quiz me with 1 fun challenge!');
+                } else {
+                    input.focus();
+                }
+            });
+        }
+
+        if (soundBtn) {
+            soundBtn.addEventListener('click', () => {
+                muted = !muted;
+                soundBtn.classList.toggle('is-muted', muted);
+                try { sessionStorage.setItem(SOUND_KEY, muted ? '1' : '0'); } catch (e) {}
+            });
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                history = [];
+                try { sessionStorage.removeItem(KEY); } catch (e) {}
+                msgs.innerHTML = '';
+                add('bot', `Fresh start! I'm **Lumi**, your ${themeName} spirit companion. Pick a mode above or ask me anything!`);
+                renderChips();
+                setMood('excited', 1000);
+                input.focus();
+            });
         }
 
         toggle.addEventListener('click', () => open(!root.classList.contains('open')));
@@ -810,6 +1231,7 @@ $helpStudentId = auth('student')->id();
             if (e.target.action === LOGOUT_URL) {
                 try {
                     sessionStorage.removeItem(KEY);
+                    sessionStorage.removeItem(SOUND_KEY);
                 } catch (err) {}
             }
         });
@@ -818,14 +1240,8 @@ $helpStudentId = auth('student')->id();
             history.forEach(h => add(h.role === 'user' ? 'user' : 'bot', h.content));
             chips.style.display = 'none';
         } else {
-            add('bot', "Hey, explorer! I'm Lumi, a little quest spirit here to help you learn. Ask me about quests, XP, lessons, or what to explore next.");
-            suggestions.forEach(s => {
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.textContent = s;
-                b.addEventListener('click', () => ask(s));
-                chips.appendChild(b);
-            });
+            add('bot', `Hey, explorer! I'm **Lumi**, your ${themeName} companion. Try **Quiz Me**, **Explain Simply**, or ask about quests and XP!`);
+            renderChips();
         }
     })();
 </script>

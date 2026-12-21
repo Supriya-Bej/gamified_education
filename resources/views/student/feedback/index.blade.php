@@ -17,6 +17,7 @@
     .feedback-history-stars { color: #fbbf24; }
     .fb-item { border-top: 1px solid var(--border); padding: 14px 0; }
     .fb-item:first-child { border-top: 0; }
+    .fb-item-content { min-width: 0; flex: 1; }
 </style>
 @endsection
 
@@ -73,14 +74,25 @@
         <div class="fb-card">
             <h5 class="fw-bold mb-3">Your recent feedback</h5>
             @foreach($myFeedback as $item)
-                <div class="fb-item">
-                    <div class="small" style="color:var(--text-muted)">
-                        {{ ucfirst($item->category) }}
-                        @if($item->rating) · <span class="feedback-history-stars">{{ str_repeat('★', $item->rating) }}</span> @endif
-                        · {{ $item->created_at->diffForHumans() }}
-                        · {{ $item->status === 'read' ? 'Seen by admin' : 'Sent' }}
+                <div class="fb-item d-flex justify-content-between align-items-start gap-3">
+                    <div class="fb-item-content">
+                        <div class="small" style="color:var(--text-muted)">
+                            {{ ucfirst($item->category) }}
+                            @if($item->rating) · <span class="feedback-history-stars">{{ str_repeat('★', $item->rating) }}</span> @endif
+                            · {{ $item->created_at->diffForHumans() }}
+                            · {{ $item->status === 'read' ? 'Seen by admin' : 'Sent' }}
+                        </div>
+                        <div>{{ $item->message }}</div>
                     </div>
-                    <div>{{ $item->message }}</div>
+                    <form method="POST" action="{{ route('student.feedback.destroy', $item) }}"
+                          onsubmit="return confirm('Delete this feedback from your history and the admin panel?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                            <span class="visually-hidden">Delete feedback</span>
+                        </button>
+                    </form>
                 </div>
             @endforeach
         </div>

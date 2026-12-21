@@ -356,6 +356,49 @@
             border: 2px solid rgba(0, 0, 0, 0.08);
             transition: background-color 0.25s ease;
         }
+        .art-canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 1px solid #e8dce2;
+            border-radius: 14px;
+            background: #fff;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .art-canvas-wrap { position: relative; }
+        .art-drawing-guide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .art-target-instruction { margin: 8px 0; color: #55485a; }
+        .art-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 12px 0; }
+        .art-tools button, .art-tools label {
+            border: 1px solid #e8dce2;
+            border-radius: 9px;
+            padding: 7px 10px;
+            background: #fff;
+            color: #453b50;
+            font: inherit;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+        .art-tools button { cursor: pointer; }
+        .art-tools button[aria-pressed="true"] { border-color: #b445a8; background: #fae8f7; }
+        .art-tools input[type="range"] { width: 90px; vertical-align: middle; }
+        .art-palette { display: flex; gap: 7px; }
+        .art-color {
+            width: 28px;
+            height: 28px;
+            padding: 0 !important;
+            border: 2px solid #fff !important;
+            border-radius: 50% !important;
+            box-shadow: 0 0 0 1px #d8cbd3;
+        }
+        .art-studio-status { min-height: 1.4em; margin: 8px 0 0; color: #6b6473; font-size: .85rem; }
         .option-swatches {
             display: inline-flex;
             align-items: center;
@@ -465,6 +508,34 @@
             color: #09111f;
             transform: scale(1.05);
         }
+        .rhythm-challenge {
+            margin-top: 16px;
+            padding: 16px;
+            border: 1px solid rgba(56,189,248,.26);
+            border-radius: 14px;
+            background: rgba(15,23,42,.66);
+        }
+        .rhythm-beats { display: flex; justify-content: center; gap: 12px; margin: 12px 0; }
+        .rhythm-beat {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border: 2px solid #64748b;
+            border-radius: 50%;
+            color: #cbd5e1;
+            font-weight: 900;
+            transition: transform .12s ease, background .12s ease, border-color .12s ease;
+        }
+        .rhythm-beat.is-active { transform: scale(1.22); border-color: #38bdf8; background: #38bdf8; color: #082f49; }
+        .rhythm-beat.is-hit { border-color: #4ade80; background: #4ade80; color: #052e16; }
+        .rhythm-challenge-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
+        .rhythm-challenge button { cursor: pointer; }
+        .rhythm-challenge button:disabled { cursor: not-allowed; opacity: .55; }
+        .rhythm-feedback { min-height: 1.5em; margin: 10px 0 0; text-align: center; color: #cbd5e1; }
+        @media (prefers-reduced-motion: reduce) {
+            .rhythm-beat { transition: none; }
+        }
 
         /* Subject Visual Stage HUD */
         .stage-nodes {
@@ -499,6 +570,106 @@
             border-color: #22c55e;
             background: rgba(34, 197, 94, 0.18);
             color: #86efac;
+        }
+        .options.has-mini-game { display: block; }
+        .mini-game {
+            overflow: hidden;
+            border: 1px solid color-mix(in srgb, var(--quest-accent) 32%, transparent);
+            border-radius: 18px;
+            background: linear-gradient(135deg, color-mix(in srgb, var(--quest-accent) 12%, #0f172a), rgba(15, 23, 42, .94));
+        }
+        .mini-game-heading { padding: 16px 18px 10px; }
+        .mini-game-heading strong { display: block; color: var(--quest-accent); font-size: .9rem; }
+        .mini-game-heading p { margin: 5px 0 0; color: #cbd5e1; font-size: .88rem; }
+        .mini-game-stage { position: relative; min-height: 120px; padding: 16px; }
+        .mini-game-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+        .mini-game-choice {
+            min-height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            text-align: center;
+            border-color: color-mix(in srgb, var(--quest-accent) 30%, #475569);
+        }
+        .mini-game-choice[aria-pressed="true"] { border-color: var(--quest-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--quest-accent) 25%, transparent); }
+        .mini-game-emoji { font-size: 1.5rem; }
+        .lab-bench { display: flex; justify-content: center; gap: 14px; padding: 8px 0 16px; }
+        .lab-beaker {
+            width: 52px;
+            height: 66px;
+            border: 2px solid rgba(125, 211, 252, .75);
+            border-top: 0;
+            border-radius: 5px 5px 16px 16px;
+            background: linear-gradient(to top, color-mix(in srgb, var(--quest-accent) 68%, transparent) 55%, transparent 55%);
+            font-size: 1.5rem;
+            text-align: center;
+            line-height: 66px;
+            animation: lab-bob 2s ease-in-out infinite;
+        }
+        .lab-beaker:nth-child(2) { animation-delay: .2s; }
+        .lab-beaker:nth-child(3) { animation-delay: .4s; }
+        @keyframes lab-bob { 50% { transform: translateY(-5px); } }
+        .mini-game--sports .mini-game-stage {
+            border-bottom: 5px solid rgba(255,255,255,.25);
+            background: repeating-linear-gradient(90deg, transparent 0 32px, rgba(255,255,255,.035) 32px 34px), linear-gradient(#14532d, #166534);
+        }
+        .goal-frame {
+            width: min(390px, 100%);
+            margin: 0 auto 14px;
+            padding: 10px;
+            border: 5px solid #e2e8f0;
+            border-bottom-width: 3px;
+            background: repeating-linear-gradient(0deg, transparent 0 21px, rgba(255,255,255,.16) 21px 23px), repeating-linear-gradient(90deg, transparent 0 30px, rgba(255,255,255,.16) 30px 32px);
+        }
+        .mini-game--sports .mini-game-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .story-clue {
+            width: 100%;
+            min-height: 54px;
+            margin-bottom: 12px;
+            border: 1px dashed color-mix(in srgb, var(--quest-accent) 55%, #64748b);
+            border-radius: 12px;
+            background: rgba(255,255,255,.05);
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+        .story-clue:hover { background: color-mix(in srgb, var(--quest-accent) 12%, transparent); }
+        .sequence-track { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+        .sequence-tile {
+            min-width: 48px;
+            padding: 10px 12px;
+            border: 1px solid color-mix(in srgb, var(--quest-accent) 35%, transparent);
+            border-radius: 11px;
+            background: rgba(255,255,255,.07);
+            font-size: 1.15rem;
+            font-weight: 800;
+            text-align: center;
+        }
+        .sequence-tile.is-missing { color: var(--quest-accent); border-style: dashed; }
+        .circuit-path { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 16px; color: #bae6fd; font-weight: 800; }
+        .circuit-node { padding: 9px 12px; border: 1px solid rgba(34,211,238,.35); border-radius: 10px; background: rgba(34,211,238,.08); }
+        .circuit-wire { width: 28px; height: 3px; background: linear-gradient(90deg, var(--quest-accent), #e2e8f0); }
+        .mini-game--technology .mini-game-choice[aria-pressed="true"] { background: rgba(34,211,238,.2); }
+        .map-stage {
+            min-height: 165px;
+            padding: 16px;
+            border: 1px solid rgba(96,165,250,.24);
+            border-radius: 14px;
+            background-color: #123047;
+            background-image: radial-gradient(ellipse at 18% 42%, #256b57 0 14%, transparent 15%), radial-gradient(ellipse at 67% 30%, #27715e 0 20%, transparent 21%), radial-gradient(ellipse at 80% 75%, #23634f 0 15%, transparent 16%), repeating-linear-gradient(25deg, transparent 0 28px, rgba(96,165,250,.08) 28px 30px);
+        }
+        .mini-game--gk .mini-game-choices { margin-top: 12px; }
+        .mini-game--reading .mini-game-stage { min-height: auto; }
+        .mini-game--puzzles .mini-game-stage { text-align: center; }
+        .mini-game--puzzles .mini-game-heading { text-align: center; }
+        .mini-game--science .mini-game-heading, .mini-game--sports .mini-game-heading,
+        .mini-game--technology .mini-game-heading, .mini-game--gk .mini-game-heading { padding-bottom: 14px; }
+        .art-quest .mini-game { background: linear-gradient(135deg, #fff2fb, #fffdf9); }
+        .art-quest .mini-game-heading p { color: #6b6473; }
+        .art-quest .mini-game-choice { color: #332d3a; background: #fffdf9; }
+        @media (prefers-reduced-motion: reduce) {
+            .lab-beaker { animation: none; }
         }
     </style>
     @include('student.partials.theme-background', [
@@ -559,6 +730,51 @@
                         </div>
                     </div>
                 </div>
+                <div class="visual-lab" aria-label="Digital Art Studio">
+                    <div class="visual-lab-header">
+                        <span>🖌️ Digital Art Studio</span>
+                        <span>Gemini checks your drawing</span>
+                    </div>
+                    <p class="art-target-instruction"><strong>Target: {{ ucfirst($drawingTarget['label']) }}.</strong> {{ $drawingTarget['instruction'] }} Gemini accepts small differences; a different shape does not earn the point.</p>
+                    <div class="art-tools" aria-label="Drawing tools">
+                        <div class="art-palette" aria-label="Color palette">
+                            <button type="button" class="art-color" data-art-color="#ef4444" style="background:#ef4444" aria-label="Red"></button>
+                            <button type="button" class="art-color" data-art-color="#f97316" style="background:#f97316" aria-label="Orange"></button>
+                            <button type="button" class="art-color" data-art-color="#eab308" style="background:#eab308" aria-label="Yellow"></button>
+                            <button type="button" class="art-color" data-art-color="#22c55e" style="background:#22c55e" aria-label="Green"></button>
+                            <button type="button" class="art-color" data-art-color="#3b82f6" style="background:#3b82f6" aria-label="Blue"></button>
+                            <button type="button" class="art-color" data-art-color="#8b5cf6" style="background:#8b5cf6" aria-label="Violet"></button>
+                        </div>
+                        <label for="artCustomColor">Custom <input id="artCustomColor" type="color" value="#b445a8" aria-label="Custom brush color"></label>
+                        <label for="artBrushSize">Brush <input id="artBrushSize" type="range" min="2" max="36" value="8"><span id="artBrushSizeValue">8</span>px</label>
+                        <button type="button" id="artEraserButton" aria-pressed="false">Eraser</button>
+                        <button type="button" id="artUndoButton">Undo</button>
+                        <button type="button" id="artClearButton">Clear</button>
+                        <button type="button" id="artDownloadButton">Download PNG</button>
+                    </div>
+                    <div class="art-canvas-wrap">
+                        <canvas id="artCanvas" class="art-canvas" width="900" height="420" data-target="{{ $drawingTarget['label'] }}" aria-label="Draw a {{ $drawingTarget['label'] }} on this canvas"></canvas>
+                        <svg class="art-drawing-guide" width="900" height="420" viewBox="0 0 900 420" aria-hidden="true">
+                            @switch($drawingTarget['key'])
+                                @case('triangle')
+                                    <path d="M450 105 L560 295 L340 295 Z" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="9 9" stroke-linejoin="round" opacity=".42"></path>
+                                    @break
+                                @case('square')
+                                    <rect x="350" y="110" width="200" height="200" rx="8" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="9 9" opacity=".42"></rect>
+                                    @break
+                                @case('star')
+                                    <path d="M450 100 L480 178 L564 182 L500 237 L520 320 L450 275 L380 320 L400 237 L336 182 L420 178 Z" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="9 9" stroke-linejoin="round" opacity=".42"></path>
+                                    @break
+                                @case('heart')
+                                    <path d="M450 305 C425 280 350 225 350 175 C350 115 425 105 450 155 C475 105 550 115 550 175 C550 225 475 280 450 305 Z" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="9 9" stroke-linejoin="round" opacity=".42"></path>
+                                    @break
+                                @default
+                                    <circle cx="450" cy="210" r="100" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="9 9" opacity=".42"></circle>
+                            @endswitch
+                        </svg>
+                    </div>
+                    <p id="artStudioStatus" class="art-studio-status" role="status" aria-live="polite">Your canvas is ready. Trace the dotted {{ $drawingTarget['label'] }} with your mouse, finger, or stylus.</p>
+                </div>
             </div>
         @endif
         <p class="eyebrow">{{ $gameLabel }}</p>
@@ -605,6 +821,19 @@
                     <button type="button" class="rhythm-pad" data-beats="4" data-label="Whole Note (4 beats)">𝅝 Whole (4 beats)</button>
                     <button type="button" class="rhythm-pad" data-beats="0.5" data-label="Eighth Notes (2 per beat)">♫ Eighth (½ beat)</button>
                 </div>
+                <div class="rhythm-challenge" id="rhythmChallenge" aria-label="Beat timing challenge">
+                    <strong>🥁 Beat Match · Rhythm Challenge</strong>
+                    <p id="rhythmInstruction" class="music-status">Tap Start, then hit the button on each of the four beats.</p>
+                    <div class="rhythm-beats" aria-label="Four beat indicators">
+                        <span class="rhythm-beat">1</span><span class="rhythm-beat">2</span>
+                        <span class="rhythm-beat">3</span><span class="rhythm-beat">4</span>
+                    </div>
+                    <div class="rhythm-challenge-actions">
+                        <button type="button" id="rhythmStartButton" class="action">Start beat</button>
+                        <button type="button" id="rhythmTapButton" class="action" disabled>Tap the beat · Space</button>
+                    </div>
+                    <p id="rhythmFeedback" class="rhythm-feedback" role="status" aria-live="polite"></p>
+                </div>
             </section>
         @elseif (! $isArtQuest && is_array($questions) && count($questions) > 0)
             @php
@@ -649,7 +878,7 @@
             <div class="progress-track" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
             <div id="quiz-panel">
                 <p id="question" class="question"></p>
-                <div id="options" class="options"></div>
+                <div id="options" class="options" data-game-mode="{{ in_array($interestKey, ['science', 'sports', 'reading', 'puzzles', 'technology', 'gk'], true) ? $interestKey : '' }}"></div>
                 <p id="feedback" class="feedback" aria-live="polite"></p>
                 <button id="next-button" class="next" type="button">Next question</button>
             </div>
@@ -728,7 +957,9 @@
     const optionsElement = document.getElementById('options');
     const feedbackElement = document.getElementById('feedback');
     const nextButton = document.getElementById('next-button');
+    const miniGameMode = optionsElement.dataset.gameMode;
     const isArtQuestMode = @json($isArtQuest);
+    const isMusicQuestMode = @json($isMusicQuest);
 
     // Interactive Art Paint Mixer
     const paintJars = [...document.querySelectorAll('.paint-jar')];
@@ -753,23 +984,170 @@
         });
     }
 
+    // Digital Art Studio canvas tools
+    const artCanvas = document.getElementById('artCanvas');
+    if (artCanvas) {
+        const artContext = artCanvas.getContext('2d');
+        const artStatus = document.getElementById('artStudioStatus');
+        const artTargetName = artCanvas.dataset.target;
+        const brushSize = document.getElementById('artBrushSize');
+        const brushSizeValue = document.getElementById('artBrushSizeValue');
+        let artColor = '#b445a8';
+        let isDrawing = false;
+        let isErasing = false;
+        const artHistory = [];
+
+        artContext.fillStyle = '#ffffff';
+        artContext.fillRect(0, 0, artCanvas.width, artCanvas.height);
+
+        const rememberArt = () => {
+            artHistory.push(artContext.getImageData(0, 0, artCanvas.width, artCanvas.height));
+            if (artHistory.length > 20) artHistory.shift();
+        };
+        const selectArtColor = (color) => {
+            artColor = color;
+            isErasing = false;
+            document.getElementById('artEraserButton').setAttribute('aria-pressed', 'false');
+            artStatus.textContent = `Brush color selected: ${color.toUpperCase()}.`;
+        };
+        const artPoint = (event) => {
+            const rect = artCanvas.getBoundingClientRect();
+            return {
+                x: (event.clientX - rect.left) * artCanvas.width / rect.width,
+                y: (event.clientY - rect.top) * artCanvas.height / rect.height,
+            };
+        };
+        document.querySelectorAll('[data-art-color]').forEach((button) => {
+            button.addEventListener('click', () => selectArtColor(button.dataset.artColor));
+        });
+        document.getElementById('artCustomColor').addEventListener('input', (event) => {
+            selectArtColor(event.target.value);
+        });
+        brushSize.addEventListener('input', () => {
+            brushSizeValue.textContent = brushSize.value;
+        });
+        document.getElementById('artEraserButton').addEventListener('click', (event) => {
+            isErasing = !isErasing;
+            event.currentTarget.setAttribute('aria-pressed', String(isErasing));
+            artStatus.textContent = isErasing ? 'Eraser selected.' : 'Brush selected.';
+        });
+        artCanvas.addEventListener('pointerdown', (event) => {
+            event.preventDefault();
+            rememberArt();
+            isDrawing = true;
+            artCanvas.setPointerCapture(event.pointerId);
+            const point = artPoint(event);
+            artContext.beginPath();
+            artContext.moveTo(point.x, point.y);
+            artContext.lineTo(point.x, point.y);
+            artContext.lineCap = 'round';
+            artContext.lineWidth = Number(brushSize.value);
+            artContext.strokeStyle = isErasing ? '#ffffff' : artColor;
+            artContext.stroke();
+        });
+        artCanvas.addEventListener('pointermove', (event) => {
+            if (!isDrawing) return;
+            const point = artPoint(event);
+            artContext.lineTo(point.x, point.y);
+            artContext.lineCap = 'round';
+            artContext.lineWidth = Number(brushSize.value);
+            artContext.strokeStyle = isErasing ? '#ffffff' : artColor;
+            artContext.stroke();
+        });
+        const stopDrawing = (event) => {
+            if (!isDrawing) return;
+            const point = artPoint(event);
+            artContext.lineTo(point.x, point.y);
+            artContext.stroke();
+            isDrawing = false;
+            artStatus.textContent = isErasing
+                ? `Stroke erased. Keep tracing the ${artTargetName} guide.`
+                : `Stroke saved. Keep tracing the ${artTargetName} guide.`;
+        };
+        artCanvas.addEventListener('pointerup', stopDrawing);
+        artCanvas.addEventListener('pointercancel', stopDrawing);
+        artCanvas.addEventListener('lostpointercapture', stopDrawing);
+        document.getElementById('artUndoButton').addEventListener('click', () => {
+            const previous = artHistory.pop();
+            if (previous) artContext.putImageData(previous, 0, 0);
+            artStatus.textContent = previous ? 'Last drawing action undone.' : 'Nothing to undo yet.';
+        });
+        document.getElementById('artClearButton').addEventListener('click', () => {
+            rememberArt();
+            artContext.fillStyle = '#ffffff';
+            artContext.fillRect(0, 0, artCanvas.width, artCanvas.height);
+            artStatus.textContent = 'Canvas cleared. Start a fresh drawing.';
+        });
+        document.getElementById('artDownloadButton').addEventListener('click', () => {
+            const download = document.createElement('a');
+            download.download = 'ecoquest-artwork.png';
+            download.href = artCanvas.toDataURL('image/png');
+            download.click();
+            artStatus.textContent = 'Your artwork download is ready.';
+        });
+    }
+
+    async function createArtReviewImage() {
+        if (!artCanvas) {
+            throw new Error('The drawing canvas is unavailable. Reload the page and try again.');
+        }
+
+        const artGuide = document.querySelector('.art-drawing-guide');
+        if (!artGuide) {
+            throw new Error('The drawing guide is unavailable. Reload the page and try again.');
+        }
+
+        const reviewCanvas = document.createElement('canvas');
+        reviewCanvas.width = artCanvas.width;
+        reviewCanvas.height = artCanvas.height;
+        const reviewContext = reviewCanvas.getContext('2d');
+        if (!reviewContext) {
+            throw new Error('The drawing could not be prepared for checking. Please try again.');
+        }
+
+        reviewContext.drawImage(artCanvas, 0, 0);
+        const guideImage = new Image();
+        guideImage.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(artGuide))}`;
+        try {
+            await guideImage.decode();
+        } catch {
+            throw new Error('The drawing guide could not be prepared for checking. Please try again.');
+        }
+        reviewContext.drawImage(guideImage, 0, 0, reviewCanvas.width, reviewCanvas.height);
+
+        return reviewCanvas.toDataURL('image/jpeg', 0.82);
+    }
+
     // Interactive Piano & Rhythm Pads (Web Audio API)
     const pianoKeys = [...document.querySelectorAll('.piano-key')];
     const rhythmPads = [...document.querySelectorAll('.rhythm-pad')];
+    let musicAudioContext = null;
     const playTone = (freq, duration = 0.35, type = 'triangle') => {
         try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) {
+                if (musicStatus) musicStatus.textContent = 'Audio is unavailable in this browser; use the visual beat and tap controls.';
+                return;
+            }
+            musicAudioContext = musicAudioContext || new AudioContextClass();
+            if (musicAudioContext.state === 'suspended') {
+                musicAudioContext.resume().catch(() => {
+                    if (musicStatus) musicStatus.textContent = 'Audio could not start. The visual beat challenge is still available.';
+                });
+            }
+            const osc = musicAudioContext.createOscillator();
+            const gain = musicAudioContext.createGain();
             osc.type = type;
-            osc.frequency.setValueAtTime(freq, ctx.currentTime);
-            gain.gain.setValueAtTime(0.18, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+            osc.frequency.setValueAtTime(freq, musicAudioContext.currentTime);
+            gain.gain.setValueAtTime(0.18, musicAudioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, musicAudioContext.currentTime + duration);
             osc.connect(gain);
-            gain.connect(ctx.destination);
+            gain.connect(musicAudioContext.destination);
             osc.start();
-            osc.stop(ctx.currentTime + duration + 0.02);
-        } catch (e) {}
+            osc.stop(musicAudioContext.currentTime + duration + 0.02);
+        } catch (error) {
+            if (musicStatus) musicStatus.textContent = 'Audio could not start. The visual beat challenge is still available.';
+        }
     };
     pianoKeys.forEach((key) => {
         key.addEventListener('click', () => {
@@ -793,6 +1171,107 @@
             }
         });
     });
+
+    // A short timing round gates each music answer, while the existing server grading remains authoritative.
+    if (isMusicQuestMode) {
+        const rhythmStartButton = document.getElementById('rhythmStartButton');
+        const rhythmTapButton = document.getElementById('rhythmTapButton');
+        const rhythmFeedback = document.getElementById('rhythmFeedback');
+        const rhythmInstruction = document.getElementById('rhythmInstruction');
+        const rhythmChallenge = document.getElementById('rhythmChallenge');
+        const rhythmBeatIndicators = [...document.querySelectorAll('.rhythm-beat')];
+        let rhythmTimes = [];
+        let rhythmTaps = [];
+        let rhythmTimers = [];
+        let rhythmRoundActive = false;
+        let rhythmReady = false;
+
+        function resetRhythmRound() {
+            rhythmRoundActive = false;
+            rhythmReady = false;
+            rhythmTimes = [];
+            rhythmTaps = [];
+            rhythmTimers.forEach((timer) => clearTimeout(timer));
+            rhythmTimers = [];
+            rhythmBeatIndicators.forEach((beat) => beat.classList.remove('is-active', 'is-hit'));
+            rhythmStartButton.disabled = false;
+            rhythmStartButton.textContent = 'Start beat';
+            rhythmTapButton.disabled = true;
+            rhythmFeedback.textContent = '';
+            rhythmInstruction.textContent = 'Tap Start, then hit the button on each of the four beats.';
+            document.getElementById('quiz-panel').hidden = true;
+        }
+
+        function finishRhythmRound() {
+            rhythmRoundActive = false;
+            rhythmTapButton.disabled = true;
+            rhythmStartButton.disabled = false;
+            const hitIndexes = [];
+            rhythmTimes.forEach((beatTime, index) => {
+                const matchedTap = rhythmTaps.some((tapTime, tapIndex) =>
+                    !hitIndexes.includes(tapIndex) && Math.abs(tapTime - beatTime) <= 240
+                );
+                if (matchedTap) {
+                    const tapIndex = rhythmTaps.findIndex((tapTime, tapIndex) =>
+                        !hitIndexes.includes(tapIndex) && Math.abs(tapTime - beatTime) <= 240
+                    );
+                    hitIndexes.push(tapIndex);
+                    rhythmBeatIndicators[index].classList.add('is-hit');
+                }
+            });
+            const hits = hitIndexes.length;
+            if (hits >= 3) {
+                rhythmReady = true;
+                rhythmFeedback.textContent = `${hits}/4 on the beat — great timing! Pick your answer below.`;
+                rhythmInstruction.textContent = 'Beat matched! Now answer the music question.';
+                rhythmChallenge.hidden = true;
+                document.getElementById('quiz-panel').hidden = false;
+            } else {
+                rhythmFeedback.textContent = `${hits}/4 on the beat. You need 3 hits — try again!`;
+                rhythmInstruction.textContent = 'Listen to the pulse, then tap each beat.';
+                rhythmStartButton.textContent = 'Try again';
+            }
+        }
+
+        function startRhythmRound() {
+            resetRhythmRound();
+            rhythmRoundActive = true;
+            rhythmStartButton.disabled = true;
+            rhythmTapButton.disabled = true;
+            rhythmInstruction.textContent = 'Get ready… tap on each pulse!';
+            const firstBeat = performance.now() + 900;
+            const interval = 650;
+            rhythmTimes = rhythmBeatIndicators.map((_, index) => firstBeat + index * interval);
+            rhythmTimes.forEach((beatTime, index) => {
+                rhythmTimers.push(setTimeout(() => {
+                    rhythmBeatIndicators.forEach((beat) => beat.classList.remove('is-active'));
+                    rhythmBeatIndicators[index].classList.add('is-active');
+                    rhythmTapButton.disabled = false;
+                    playTone(index === 0 ? 640 : 480, 0.14, 'sine');
+                    const staffNote = document.getElementById('staffActiveNote');
+                    if (staffNote) staffNote.textContent = `Beat ${index + 1} of 4`;
+                }, Math.max(0, beatTime - performance.now())));
+            });
+            rhythmTimers.push(setTimeout(finishRhythmRound, firstBeat + interval * 3 + 320 - performance.now()));
+        }
+
+        function tapRhythm() {
+            if (!rhythmRoundActive) return;
+            rhythmTaps.push(performance.now());
+            rhythmTapButton.classList.add('pulse');
+            setTimeout(() => rhythmTapButton.classList.remove('pulse'), 120);
+        }
+
+        rhythmStartButton.addEventListener('click', startRhythmRound);
+        rhythmTapButton.addEventListener('click', tapRhythm);
+        document.addEventListener('keydown', (event) => {
+            if (event.code === 'Space' && rhythmRoundActive && !event.repeat) {
+                event.preventDefault();
+                tapRhythm();
+            }
+        });
+        window.resetMusicRhythm = resetRhythmRound;
+    }
 
     function extractOptionColorSwatches(text) {
         if (!isArtQuestMode) return [];
@@ -821,8 +1300,155 @@
         });
     }
 
+    function selectOption(option) {
+        selectedAnswers[currentQuestion] = option;
+        optionsElement.querySelectorAll('[data-option-value]').forEach((choice) => {
+            choice.setAttribute('aria-pressed', String(choice.dataset.optionValue === option));
+        });
+        feedbackElement.textContent = 'Nice choice! You can change it or continue.';
+        nextButton.textContent = currentQuestion === questions.length - 1 ? 'Submit answers' : 'Next question';
+        nextButton.style.display = 'block';
+        updateStageNodes();
+    }
+
+    function renderMiniGame(question) {
+        const game = document.createElement('section');
+        game.className = `mini-game mini-game--${miniGameMode}`;
+        game.dataset.gameMode = miniGameMode;
+        game.setAttribute('aria-label', `${miniGameMode} interactive challenge`);
+
+        const heading = document.createElement('div');
+        heading.className = 'mini-game-heading';
+        const title = document.createElement('strong');
+        const instruction = document.createElement('p');
+        const stage = document.createElement('div');
+        stage.className = 'mini-game-stage';
+
+        const instructions = {
+            science: ['Field Lab', 'Test an idea: choose the sample that best answers the question.'],
+            sports: ['Stadium Challenge', 'Pick your play and aim for the right answer.'],
+            reading: ['Story Clue Hunt', 'Open a clue, then choose the detail that solves the question.'],
+            puzzles: ['Pattern Workshop', 'Spot the rule, fill the gap, and unlock the next step.'],
+            technology: ['Circuit Builder', 'Choose the component that completes the circuit challenge.'],
+            gk: ['World Explorer', 'Choose a destination marker to answer the expedition question.'],
+        };
+        [title.textContent, instruction.textContent] = instructions[miniGameMode];
+        heading.append(title, instruction);
+
+        const choiceGrid = document.createElement('div');
+        choiceGrid.className = 'mini-game-choices';
+        const modeIcons = {
+            science: ['🧪', '🧫', '🔬'],
+            sports: ['⚽', '🏀', '🏆'],
+            reading: ['📖', '📜', '🔎'],
+            puzzles: ['🧩', '🔢', '✨'],
+            technology: ['🔌', '🔋', '💡'],
+            gk: ['📍', '🧭', '🌍'],
+        };
+
+        const addChoices = () => {
+            choiceGrid.replaceChildren();
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'option mini-game-choice';
+                button.dataset.optionValue = option;
+                button.setAttribute('aria-pressed', String(selectedAnswers[currentQuestion] === option));
+
+                const icon = document.createElement('span');
+                icon.className = 'mini-game-emoji';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = modeIcons[miniGameMode][index % modeIcons[miniGameMode].length];
+                const label = document.createElement('span');
+                label.textContent = option;
+                button.append(icon, label);
+                button.addEventListener('click', () => selectOption(option));
+                choiceGrid.appendChild(button);
+            });
+        };
+
+        if (miniGameMode === 'science') {
+            const bench = document.createElement('div');
+            bench.className = 'lab-bench';
+            bench.setAttribute('aria-hidden', 'true');
+            ['🧪', '🧪', '🧪'].forEach((emoji) => {
+                const beaker = document.createElement('span');
+                beaker.className = 'lab-beaker';
+                beaker.textContent = emoji;
+                bench.appendChild(beaker);
+            });
+            stage.append(bench, choiceGrid);
+            addChoices();
+        } else if (miniGameMode === 'sports') {
+            const goal = document.createElement('div');
+            goal.className = 'goal-frame';
+            stage.appendChild(goal);
+            goal.appendChild(choiceGrid);
+            addChoices();
+            choiceGrid.querySelectorAll('.mini-game-choice').forEach((button, index) => {
+                button.setAttribute('aria-label', `Goal zone ${index + 1}: ${button.textContent.trim()}`);
+            });
+        } else if (miniGameMode === 'reading') {
+            const clue = document.createElement('button');
+            clue.type = 'button';
+            clue.className = 'story-clue';
+            clue.textContent = '📖 Tap to reveal a reading clue';
+            clue.addEventListener('click', () => {
+                clue.textContent = '🔎 Clue: reread the question and look for the detail it asks about.';
+                clue.disabled = true;
+                stage.appendChild(choiceGrid);
+                addChoices();
+            });
+            stage.appendChild(clue);
+        } else if (miniGameMode === 'puzzles') {
+            const sequence = document.createElement('div');
+            sequence.className = 'sequence-track';
+            sequence.setAttribute('aria-label', 'Puzzle sequence with a missing value');
+            const numbers = String(question.question).match(/\d+/g) || [];
+            (numbers.length >= 3 ? numbers.slice(-4) : []).forEach((number) => {
+                const tile = document.createElement('span');
+                tile.className = 'sequence-tile';
+                tile.textContent = number;
+                sequence.appendChild(tile);
+            });
+            const missing = document.createElement('span');
+            missing.className = 'sequence-tile is-missing';
+            missing.textContent = '?';
+            sequence.appendChild(missing);
+            stage.append(sequence, choiceGrid);
+            addChoices();
+        } else if (miniGameMode === 'technology') {
+            const path = document.createElement('div');
+            path.className = 'circuit-path';
+            path.setAttribute('aria-hidden', 'true');
+            ['🔋 Power', '⚡', 'Choose a link', '⚡', '💡 Device'].forEach((part, index) => {
+                const node = document.createElement('span');
+                node.className = index % 2 === 0 ? 'circuit-node' : 'circuit-wire';
+                node.textContent = part;
+                path.appendChild(node);
+            });
+            stage.append(path, choiceGrid);
+            addChoices();
+        } else {
+            const map = document.createElement('div');
+            map.className = 'map-stage';
+            map.setAttribute('role', 'img');
+            map.setAttribute('aria-label', 'Illustrated expedition map; select a destination below.');
+            stage.append(map, choiceGrid);
+            addChoices();
+        }
+
+        game.append(heading, stage);
+        optionsElement.classList.add('has-mini-game');
+        optionsElement.replaceChildren(game);
+    }
+
     function renderQuestion() {
         const question = questions[currentQuestion];
+        if (isMusicQuestMode) {
+            window.resetMusicRhythm();
+            document.getElementById('rhythmChallenge').hidden = false;
+        }
         document.getElementById('question-number').textContent = currentQuestion + 1;
         document.getElementById('progress-fill').style.width = `${(currentQuestion / questions.length) * 100}%`;
         updateStageNodes();
@@ -830,6 +1456,13 @@
         feedbackElement.textContent = '';
         nextButton.style.display = 'none';
         optionsElement.replaceChildren();
+
+        if (miniGameMode) {
+            optionsElement.classList.add('has-mini-game');
+            renderMiniGame(question);
+            return;
+        }
+        optionsElement.classList.remove('has-mini-game');
 
         question.options.forEach((option) => {
             const button = document.createElement('button');
@@ -857,14 +1490,7 @@
 
             button.setAttribute('aria-pressed', String(selectedAnswers[currentQuestion] === option));
             button.addEventListener('click', () => {
-                selectedAnswers[currentQuestion] = option;
-                optionsElement.querySelectorAll('button').forEach((choice) => {
-                    choice.setAttribute('aria-pressed', String(choice.dataset.optionValue === option));
-                });
-                feedbackElement.textContent = 'Answer selected.';
-                nextButton.textContent = currentQuestion === questions.length - 1 ? 'Submit answers' : 'Next question';
-                nextButton.style.display = 'block';
-                updateStageNodes();
+                selectOption(option);
             });
             optionsElement.appendChild(button);
         });
@@ -887,7 +1513,9 @@
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 },
-                body: JSON.stringify({ answers: selectedAnswers }),
+                body: JSON.stringify(isArtQuestMode
+                    ? { answers: selectedAnswers, drawing_image: await createArtReviewImage() }
+                    : { answers: selectedAnswers }),
             });
             const result = await response.json();
             if (!response.ok || !result.success) {
@@ -901,7 +1529,9 @@
 
             if (result.passed) {
                 document.getElementById('result-heading').textContent = 'Quest complete!';
-                resultMessage.textContent = `${result.correct_answers}/${result.total_questions} correct. You earned ${result.xp_earned} XP.`;
+                resultMessage.textContent = isArtQuestMode
+                    ? `${result.correct_answers}/${result.total_questions} correct and circle matched. You earned ${result.xp_earned} XP.`
+                    : `${result.correct_answers}/${result.total_questions} correct. You earned ${result.xp_earned} XP.`;
                 if (result.badges.length > 0) {
                     resultMessage.textContent += ` Badge unlocked: ${result.badges.map((badge) => badge.name).join(', ')}.`;
                 }
@@ -915,7 +1545,9 @@
                 }
             } else {
                 document.getElementById('result-heading').textContent = 'Keep practicing';
-                resultMessage.textContent = `${result.correct_answers}/${result.total_questions} correct. You need every answer correct to complete this quest; no XP was awarded.`;
+                resultMessage.textContent = isArtQuestMode && !result.drawing_correct
+                    ? `${result.correct_answers}/${result.total_questions} correct. ${result.drawing_feedback || 'Your drawing did not match the target closely enough.'} Please adjust it and try again. No XP was awarded.`
+                    : `${result.correct_answers}/${result.total_questions} correct. You need every answer correct to complete this quest; no XP was awarded.`;
                 document.getElementById('retry-button').style.display = 'inline-block';
             }
         } catch (error) {
@@ -938,6 +1570,16 @@
         }
         currentQuestion += 1;
         renderQuestion();
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!miniGameMode || event.altKey || event.ctrlKey || event.metaKey) return;
+        const choices = optionsElement.querySelectorAll('button[data-option-value]');
+        if (/^[1-3]$/.test(event.key) && choices[Number(event.key) - 1]) {
+            choices[Number(event.key) - 1].click();
+        } else if (event.key === 'Enter' && selectedAnswers[currentQuestion] !== '') {
+            nextButton.click();
+        }
     });
 
     document.getElementById('retry-button').addEventListener('click', () => {
